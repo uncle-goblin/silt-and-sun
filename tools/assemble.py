@@ -25,4 +25,24 @@ edit(s[start:end], ''.join((root/'src'/f).read_text(encoding='utf8')+'\n' for f 
 edit('function sync(){','function sync(){observeProgress();')
 edit('ready=true;',"""ready=true;by('autosave').checked=false;by('autosave').disabled=false;""")
 edit('Your manually saved copy is retained.', 'Manual saves remain. Active autosave will record the reset.')
+edit('Expedition 08 · Field records','Expedition 09 · On foot')
+for name in ['move','walk','frame']:
+    line=next(line for line in s.splitlines() if line.startswith('function '+name+'('))
+    edit(line,'')
+edit('function stop(){path=[];dirty=true;}','\n'.join((root/'src'/f).read_text(encoding='utf8') for f in ['motion.js','walking.js']))
+edit('move(moves[k]);walkAt=performance.now()+145;', 'move(moves[k]);')
+edit('drawList=E.plan(angle,state,registry);layers=layered?A.layerPlan(drawList):[];',"""
+ const pose=motion.pose(state,performance.now(),reduced.matches);
+ if(!pose.walking&&renderQuality==='economy')pose.lift=0;
+ drawList=E.plan(angle,{...state,player:pose.player},registry);
+ layers=layered?A.layerPlan(drawList).map(l=>animateSlice(l,pose)):[];
+ """)
+edit("function inspect(){if(!ready||!selected)return;", "function inspect(){if(!ready||!selected)return;settle();")
+edit('function submit(){const choices=', 'function submit(){settle();const choices=')
+edit('const result=E.enter(state,d.id);','settle();const result=E.enter(state,d.id);')
+edit("stop();choose(hit.id);inspect();","settle();choose(hit.id);inspect();")
+edit("by('stop').onclick=stop;", "by('stop').onclick=()=>{keys.clear();stop();};")
+edit("by('order').textContent=path.length?", "by('order').textContent=pose.walking&&!path.length?'Stepping':path.length?")
+# Evaluate sight lines from a stationary pose regardless of idle phase.
+edit('A.inspect(state,selected,angle,drawList,layers,alpha)','A.inspect(state,selected,angle,drawList,A.layerPlan(drawList),alpha)')
 (root/'index.html').write_bytes(s.encode())
