@@ -1,0 +1,20 @@
+{
+  "schema": "silt-sun.horizontal-rgba.v1",
+  "name": "treasure",
+  "tileWidth": 128,
+  "tileHeight": 128,
+  "columns": 6,
+  "rows": 4,
+  "layers": 24,
+  "order": "bottom-to-top,row-major",
+  "pivot": [
+    64,
+    64
+  ],
+  "rise": 2,
+  "scale": 1.15,
+  "foreshortening": 0.53,
+  "coarseStride": 4,
+  "clueAngleDeg": 0,
+  "inspectHalfAngleDeg": 0
+}

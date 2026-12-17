@@ -1,0 +1,20 @@
+{
+  "schema": "silt-sun.horizontal-rgba.v1",
+  "name": "keepsake",
+  "tileWidth": 48,
+  "tileHeight": 48,
+  "columns": 8,
+  "rows": 2,
+  "layers": 16,
+  "order": "bottom-to-top,row-major",
+  "pivot": [
+    24,
+    24
+  ],
+  "rise": 1.65,
+  "scale": 1,
+  "foreshortening": 0.53,
+  "coarseStride": 4,
+  "clueAngleDeg": 270,
+  "inspectHalfAngleDeg": 35
+}

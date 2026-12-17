@@ -1,0 +1,25 @@
+{
+  "schema": "silt-sun.horizontal-rgba.v1",
+  "name": "Jade Compass Vessel",
+  "tileWidth": 128,
+  "tileHeight": 128,
+  "columns": 12,
+  "rows": 6,
+  "layers": 72,
+  "order": "bottom-to-top,row-major",
+  "pivot": [
+    64,
+    64
+  ],
+  "worldSide": "+Y",
+  "clueAngleDeg": 0,
+  "inspectHalfAngleDeg": 42,
+  "coarseStride": 6,
+  "rise": 1.25,
+  "foreshortening": 0.53,
+  "scale": 1.42,
+  "glyphBand": [
+    24,
+    45
+  ]
+}

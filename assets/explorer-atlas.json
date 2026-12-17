@@ -1,0 +1,20 @@
+{
+  "schema": "silt-sun.horizontal-rgba.v1",
+  "name": "explorer",
+  "tileWidth": 48,
+  "tileHeight": 48,
+  "columns": 8,
+  "rows": 6,
+  "layers": 44,
+  "order": "bottom-to-top,row-major",
+  "pivot": [
+    24,
+    24
+  ],
+  "rise": 1.65,
+  "scale": 1,
+  "foreshortening": 0.53,
+  "coarseStride": 4,
+  "clueAngleDeg": 0,
+  "inspectHalfAngleDeg": 0
+}

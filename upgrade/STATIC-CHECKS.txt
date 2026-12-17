@@ -1,0 +1,2 @@
+Passed: node --check p07-core.js; node --check p07-core.test.cjs; Python ast.parse apply_p07.py.
+Not run: seven regression tests, patch application to original HTML, generated build syntax/runtime checks, browser or mobile playtesting.
