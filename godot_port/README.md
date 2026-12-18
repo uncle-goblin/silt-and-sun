@@ -43,3 +43,9 @@ godot --headless --path godot_port --script res://tests/portable_save_runner.gd
 Clicking a named object on the board selects it and walks to an available inspection tile, even if the object itself is solid. The selected target has an asterisk, highlight, and reach hint. **Inspect selected** still performs the actual interaction. Unnamed floor tiles continue to route normally. This affects only the native greybox.
 
 Future headless scene check (authored, not run): `godot --headless --path godot_port --script res://tests/target_focus_runner.gd`.
+
+### Inspection compass
+
+The greybox labels the active inspection direction and exact view angle separately from the north-up movement map. Use Q/E or choose one of eight named headings. Imports with an in-between angle keep that value until you turn or choose a heading. The compass uses native vector drawing, not a new asset or a substitute for sprite occlusion.
+
+Future headless scene check (authored, not run): `godot --headless --path godot_port --script res://tests/view_compass_runner.gd`.

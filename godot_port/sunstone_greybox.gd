@@ -4,6 +4,7 @@ extends Control
 const Navigation = preload("res://dungeon_navigation.gd")
 const Puzzles = preload("res://dungeon_puzzles.gd")
 const Save = preload("res://dungeon_save.gd")
+const Compass = preload("res://view_compass.gd")
 const ROOM_NAMES: Dictionary = {"court": "Amber Court", "gallery": "Jade Gallery", "vault": "Sunstone Vault"}
 const PROP_NAMES: Dictionary = {
 	"amber": "Amber reliquary", "jade": "Jade vessel", "seal": "Linked seal",
@@ -22,6 +23,9 @@ var _save: Save
 var _geometry: Dictionary = {}
 var _state: Dictionary = {}
 var _view: float = 0.0
+var _compass: Compass
+var _view_picker: OptionButton
+var _view_heading: Label
 var _board_buttons: Dictionary = {}
 var _prop_tiles: Dictionary = {}
 var _target_hint: Label
@@ -111,10 +115,31 @@ func _build_interface() -> void:
 	_label(board_column, "P: player · D: doorway · X: locked · Amber/Jade: clue")
 	var view_row: HBoxContainer = HBoxContainer.new()
 	board_column.add_child(view_row)
-	_button(view_row, "Rotate left (Q)", _turn.bind(-ROTATION_STEP))
-	_button(view_row, "Rotate right (E)", _turn.bind(ROTATION_STEP))
+	var turn_left: Button = _button(view_row, "Rotate left (Q)", _turn.bind(-ROTATION_STEP))
+	turn_left.name = "TombRotateLeft"
+	var turn_right: Button = _button(view_row, "Rotate right (E)", _turn.bind(ROTATION_STEP))
+	turn_right.name = "TombRotateRight"
 	_button(view_row, "Restart expedition", _reset)
-	_label(board_column, "View changes which surfaces can be inspected. The map stays north-up.")
+
+	var orientation: HBoxContainer = HBoxContainer.new()
+	board_column.add_child(orientation)
+	_compass = Compass.new()
+	_compass.name = "TombViewCompass"
+	orientation.add_child(_compass)
+	var view_details: VBoxContainer = VBoxContainer.new()
+	view_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	orientation.add_child(view_details)
+	_view_heading = _label(view_details, "", 16)
+	_view_heading.name = "TombViewHeading"
+	_view_picker = OptionButton.new()
+	_view_picker.name = "TombViewPicker"
+	for index: int in range(Compass.HEADINGS.size()):
+		_view_picker.add_item("%s · %d°" % [Compass.HEADINGS[index], index * int(ROTATION_STEP)])
+	_view_picker.add_item("Custom angle")
+	_view_picker.set_item_disabled(Compass.HEADINGS.size(), true)
+	_view_picker.item_selected.connect(_on_view_selected)
+	view_details.add_child(_view_picker)
+	_label(view_details, "Only the inspection view turns. North is always at the top of the map.", 14)
 
 	var side: VBoxContainer = VBoxContainer.new()
 	side.custom_minimum_size.x = 420.0
@@ -268,6 +293,25 @@ func _turn(amount: float) -> void:
 	_refresh()
 
 
+func _on_view_selected(index: int) -> void:
+	if index < 0 or index >= Compass.HEADINGS.size():
+		return
+	_view = float(index) * ROTATION_STEP
+	_refresh()
+
+
+func _sync_view_controls() -> void:
+	_compass.show_view(_view)
+	var display_angle: float = fposmod(roundf(_view * 10.0) / 10.0, 360.0)
+	_view_heading.text = "Inspection view: %s · %.1f°" % [Compass.heading(_view), display_angle]
+	var index: int = Compass.heading_index(_view)
+	var snapped: float = float(index) * ROTATION_STEP
+	var exact: bool = is_equal_approx(_view, snapped)
+	# Indicator sync never rewrites an imported angle or emits a command.
+	_view_picker.set_item_disabled(Compass.HEADINGS.size(), exact)
+	_view_picker.select(index if exact else Compass.HEADINGS.size())
+
+
 func _use_selected_door() -> void:
 	var index: int = _door_picker.selected
 	if index < 0 or index >= _door_ids.size():
@@ -407,7 +451,8 @@ func _sync_picker(picker: OptionButton, old: Array[String], ids: Array[String], 
 
 func _refresh() -> void:
 	var progress: Dictionary = _puzzles.progress(_state)
-	_header.text = "%s · View %d°" % [ROOM_NAMES[_state.room], roundi(_view)]
+	_header.text = str(ROOM_NAMES[_state.room])
+	_sync_view_controls()
 	var notes: Array[String] = [
 		"Chambers %d / 3 · Treasures %d / 4" % [progress.roomsVisited, progress.treasuresRecovered]
 	]

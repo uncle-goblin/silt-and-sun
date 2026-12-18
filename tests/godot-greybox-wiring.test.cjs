@@ -40,3 +40,16 @@ test('solid prop tiles approach the selected object instead of walking into it',
   assert.doesNotMatch(click,/_inspect_prop\(/);
   assert.match(text('tests/target_focus_runner.gd'),/MAIN_SCENE\.instantiate\(\)/);
 });
+
+test('compass reads the view and picker changes only the view angle',()=>{
+  const script=text('sunstone_greybox.gd');
+  assert.match(script,/const Compass = preload\("res:\/\/view_compass\.gd"\)/);
+  const sync=script.slice(script.indexOf('func _sync_view_controls'),script.indexOf('func _use_selected_door'));
+  assert.match(sync,/_compass\.show_view\(_view\)/);
+  assert.match(sync,/_view_picker\.select\(index if exact else Compass\.HEADINGS\.size\(\)\)/);
+  assert.doesNotMatch(sync,/_view\s*=|_state\s*=/);
+  const pick=script.slice(script.indexOf('func _on_view_selected'),script.indexOf('func _sync_view_controls'));
+  assert.match(pick,/_view = float\(index\) \* ROTATION_STEP/);
+  assert.doesNotMatch(pick,/_state\s*=/);
+  assert.match(text('tests/view_compass_runner.gd'),/MAIN_SCENE\.instantiate\(\)/);
+});

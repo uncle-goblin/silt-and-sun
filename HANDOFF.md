@@ -62,3 +62,7 @@ Connected the greybox to the existing v1 codec with explicit copy/paste import/e
 ## Godot click-to-approach target affordance
 
 Named props in the greybox board are now actionable even when their center cells cannot be walked on. Clicking one selects it and routes to inspection range, with a text marker and reach guidance; only explicit Inspect records the clue. The browser prototype and native puzzle state rules are unchanged. Static wiring checks cover the split between floor and target actions. A real scene-signal test is authored but unrun.
+
+## Godot inspection compass
+
+Added a reusable art-free compass and named heading picker to make the inspection view distinct from the fixed north-up movement board. The widget observes view state only. Direct picks and Q/E update the existing view angle, not actor facing, world geometry, or save schema. Imported intermediate angles keep their exact values. Static wiring checked; a real scene-signal test is authored but unrun. No renderer occlusion, web changes or deployment.
