@@ -55,3 +55,9 @@ Future headless scene check (authored, not run): `godot --headless --path godot_
 The native greybox loads the existing browser sprite atlases directly from the repository’s sibling `assets` folder. The panel stacks slices bottom-to-top, follows inspection angle and uses each atlas’s own pivot, layer rise and foreshortening. The Amber and Jade image stays hidden until its rubbing has been recorded. Keep the repository folder together when opening Godot; if the source atlas is missing, the board and rules remain usable. This is a standalone art preview, not room rendering, visual occlusion or an export asset pipeline.
 
 Future headless scene check (authored, not run): `godot --headless --path godot_port --script res://tests/relic_art_runner.gd`.
+
+### Controller-first play
+
+This project includes explicit, standard Godot Xbox-style button mappings, independent of keyboard/mouse and default GUI focus. **Tap the D-pad** to move. **X** cycles visible objects; **A** approaches, then inspects. **Y** cycles doorways; **B** approaches, then enters. **LB/RB** rotate the inspection view. **Menu** shows the journal; Menu or B returns to play. At the linked seal, with both rubbings recorded, approach and press A to enter marks. Use D-pad left/right to choose a slot and up/down to choose a mark; A submits, B leaves the entry form. Use the same existing rule paths as keyboard/mouse.
+
+This is a controller-source checkpoint, not an Xbox export or tested console build. Left-stick movement, held-button repeat, controller-driven save text entry and platform packaging are outside this slice. Authored controller-only scene check (not run): `godot --headless --path godot_port --script res://tests/controller_tomb_runner.gd`.

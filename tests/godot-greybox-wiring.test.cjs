@@ -74,3 +74,22 @@ test('selected-object art uses tracked atlases and stays behind the rubbing gate
   }
   assert.match(text('tests/relic_art_runner.gd'),/MAIN_SCENE\.instantiate\(\)/);
 });
+
+test('controller bindings cover a complete tomb path without engine default UI focus',()=>{
+  const project=text('project.godot'), script=text('sunstone_greybox.gd');
+  const actions={tomb_accept:0,tomb_door:1,tomb_target_next:2,tomb_door_next:3,tomb_journal:6,tomb_view_left:9,tomb_view_right:10,tomb_up:11,tomb_down:12,tomb_left:13,tomb_right:14};
+  for(const [name,id] of Object.entries(actions)){
+    const section=project.slice(project.indexOf(name+'={'));
+    assert.ok(section.startsWith(name+'={'),name);
+    assert.match(section.split('}')[0],new RegExp('button_index":'+id+'\\)'));
+    assert.ok(script.includes('event.is_action_pressed("'+name+'")'),name);
+  }
+  const dispatch=script.slice(script.indexOf('func _input(event'),script.indexOf('func _unhandled_key_input'));
+  assert.match(dispatch,/InputEventJoypadButton/);
+  assert.match(dispatch,/set_input_as_handled\(\)/);
+  assert.match(dispatch,/_pad_edit\(event as InputEventJoypadButton\)/);
+  assert.doesNotMatch(dispatch,/_state\s*=/);
+  const seal=script.slice(script.indexOf('func _pad_edit'),script.indexOf('func _input(event'));
+  assert.match(seal,/_submit_seal\(\)/);
+  assert.match(text('tests/controller_tomb_runner.gd'),/root\.push_input\(event\)[\s\S]*?root\.push_input\(released\)/);
+});

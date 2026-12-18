@@ -32,6 +32,9 @@ var _prop_tiles: Dictionary = {}
 var _target_hint: Label
 var _art_preview: ArtPreview
 var _art_notice: Label
+var _pad_hint: Label
+var _pad_slot: int = -1
+var _pad_journal: bool = false
 var _prop_ids: Array[String] = []
 var _door_ids: Array[String] = []
 var _mark_controls: Dictionary = {}
@@ -151,6 +154,9 @@ func _build_interface() -> void:
 	_label(side, "Field journal", 24)
 	_journal = _label(side, "")
 	_status = _label(side, "", 18)
+	_status.name = "TombStatus"
+	_pad_hint = _label(side, "", 15)
+	_pad_hint.name = "TombGamepadHint"
 	_label(side, "Doorways", 21)
 	_door_picker = OptionButton.new()
 	side.add_child(_door_picker)
@@ -239,6 +245,8 @@ func _import_portable() -> void:
 	# Commit only after a validated replacement is available.
 	_state = decoded.state
 	_view = decoded.angle
+	_pad_slot = -1
+	_pad_journal = false
 	_reset_marks()
 	_refresh()
 	_message("Imported expedition. Continue from the restored chamber.")
@@ -254,6 +262,8 @@ func _reset_marks() -> void:
 func _reset() -> void:
 	_state = _navigation.reset()
 	_view = 0.0
+	_pad_slot = -1
+	_pad_journal = false
 	_reset_marks()
 	_message("Start with the Amber reliquary. Approach it, then inspect the carving.")
 	_refresh()
@@ -439,6 +449,7 @@ func _submit_seal() -> void:
 		_message("The seal did not open. Recheck the order in the journal.")
 		return
 	_state = next
+	_pad_slot = -1
 	_message("Seal open. Enter the Sunstone Vault.")
 	_refresh()
 
@@ -536,6 +547,7 @@ func _refresh() -> void:
 		cell.tooltip_text = "Approach %s%s" % [PROP_NAMES[id], " (selected)" if selected else ""] if not id.is_empty() else (
 			"Tile %d, %d%s" % [tile.x, tile.y, " · " + label if not label.is_empty() else ""]
 		)
+	_sync_pad_hint()
 
 
 func _sync_art(selected_prop: String) -> void:
@@ -554,6 +566,129 @@ func _sync_art(selected_prop: String) -> void:
 		_: caption = "Select an object to preview its source artwork."
 	if _art_notice.text != caption:
 		_art_notice.text = caption
+
+
+func _can_edit_pad_seal() -> bool:
+	return _state.room == "gallery" and not _state.opened and _selected_prop() == "seal" \
+		and _state.rubbings.amber and _state.rubbings.jade and _navigation.near(_state, "seal")
+
+
+func _pad_choice(index: int) -> OptionButton:
+	var group: String = "amber" if index < 3 else "jade"
+	return _mark_controls[group][index % 3]
+
+
+func _sync_pad_hint() -> void:
+	if _pad_slot >= 0 and not _can_edit_pad_seal():
+		_pad_slot = -1
+	for index: int in range(6):
+		_pad_choice(index).modulate = Color("#ffda87") if _pad_slot == index else Color.WHITE
+	if _pad_journal:
+		_pad_hint.text = "%s\nJournal: Menu or B returns to movement." % _journal.text
+	elif _pad_slot >= 0:
+		var choice: OptionButton = _pad_choice(_pad_slot)
+		var group: String = "Amber" if _pad_slot < 3 else "Jade"
+		_pad_hint.text = "Seal · %s mark %d: %s\nD-pad ←/→: slot · ↑/↓: mark · A: submit · B: exit" % [
+			group, _pad_slot % 3 + 1, choice.get_item_text(choice.selected)
+		]
+	else:
+		_pad_hint.text = "Controller: D-pad moves · A approaches/inspects · X selects object\nY selects doorway · B approaches/enters · LB/RB turn · Menu reads journal"
+
+
+func _pad_next(picker: OptionButton, count: int) -> void:
+	if count > 0:
+		picker.select(posmod(picker.selected + 1, count))
+	_refresh()
+
+
+func _pad_primary() -> void:
+	var id: String = _selected_prop()
+	if id.is_empty():
+		return
+	if not _navigation.near(_state, id):
+		_approach_prop()
+		return
+	if _can_edit_pad_seal():
+		_pad_slot = 0
+		_message("Choose six marks from the journal. Press A to submit after entering all six.")
+		_sync_pad_hint()
+		return
+	_inspect_prop()
+
+
+func _pad_shift_mark(change: int) -> void:
+	var choice: OptionButton = _pad_choice(_pad_slot)
+	choice.select(posmod(choice.selected + change, choice.item_count))
+	_sync_pad_hint()
+
+
+func _pad_edit(event: InputEventJoypadButton) -> void:
+	if event.is_action_pressed("tomb_accept"):
+		_submit_seal()
+	elif event.is_action_pressed("tomb_door"):
+		_pad_slot = -1
+		_message("Exited seal entry. The marks remain as a draft.")
+	elif event.is_action_pressed("tomb_left"):
+		_pad_slot = posmod(_pad_slot - 1, 6)
+	elif event.is_action_pressed("tomb_right"):
+		_pad_slot = posmod(_pad_slot + 1, 6)
+	elif event.is_action_pressed("tomb_up"):
+		_pad_shift_mark(1)
+	elif event.is_action_pressed("tomb_down"):
+		_pad_shift_mark(-1)
+	_sync_pad_hint()
+
+
+func _input(event: InputEvent) -> void:
+	# Only consume the gamepad actions we own. Keyboard and mouse stay on their
+	# original paths, and the controls do not rely on engine-default GUI focus.
+	if not _ready_for_input or not event is InputEventJoypadButton or not event.pressed:
+		return
+	var mapped: bool = false
+	for action: StringName in [
+		&"tomb_up", &"tomb_down", &"tomb_left", &"tomb_right", &"tomb_accept",
+		&"tomb_door", &"tomb_target_next", &"tomb_door_next", &"tomb_view_left",
+		&"tomb_view_right", &"tomb_journal"
+	]:
+		if event.is_action_pressed(action):
+			mapped = true
+			break
+	if not mapped:
+		return
+	get_viewport().set_input_as_handled()
+	if event.is_action_pressed("tomb_journal"):
+		_pad_journal = not _pad_journal
+		_sync_pad_hint()
+		return
+	if _pad_journal:
+		if event.is_action_pressed("tomb_door"):
+			_pad_journal = false
+			_sync_pad_hint()
+		return
+	if _pad_slot >= 0:
+		_pad_edit(event as InputEventJoypadButton)
+		return
+	if event.is_action_pressed("tomb_up"):
+		_walk_one(Vector2i(0, -1))
+	elif event.is_action_pressed("tomb_down"):
+		_walk_one(Vector2i(0, 1))
+	elif event.is_action_pressed("tomb_left"):
+		_walk_one(Vector2i(-1, 0))
+	elif event.is_action_pressed("tomb_right"):
+		_walk_one(Vector2i(1, 0))
+	elif event.is_action_pressed("tomb_accept"):
+		_pad_primary()
+	elif event.is_action_pressed("tomb_door"):
+		_use_selected_door()
+	elif event.is_action_pressed("tomb_target_next"):
+		_pad_next(_prop_picker, _prop_ids.size())
+	elif event.is_action_pressed("tomb_door_next"):
+		_pad_next(_door_picker, _door_ids.size())
+		_message("Doorway: " + _door_picker.get_item_text(_door_picker.selected) if _door_picker.selected >= 0 else "No doorway.")
+	elif event.is_action_pressed("tomb_view_left"):
+		_turn(-ROTATION_STEP)
+	elif event.is_action_pressed("tomb_view_right"):
+		_turn(ROTATION_STEP)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

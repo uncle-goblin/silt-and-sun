@@ -70,3 +70,7 @@ Added a reusable art-free compass and named heading picker to make the inspectio
 ## Godot source atlas preview
 
 Connected the selected-object panel to existing, tracked atlas PNG-and-metadata pairs. The reusable Godot widget composites actual layers and follows inspection angle; clue previews stay hidden until recorded. Missing files fall back to text and cannot block domain commands. No new artwork/duplicates, browser changes, save changes, renderer occlusion or deployment. Authored a native scene-signal/image decode test; no Godot run. Next: verify the native scene visually, then use the same atlas layer data to prototype real room rendering independently of the puzzle engine.
+
+## Godot controller-only tomb route
+
+Added explicit Xbox-style button bindings and a controller command path for movement, object and door selection, view rotation, journal, six-mark seal editing and vault completion. The dispatch calls the same movement, inspection, seal and door functions as keyboard/mouse. The controller journal suppresses pad movement while open; canceling seal entry leaves progression unchanged. Added an authored scene test from spawn to Sunstone using controller events. Static mapping and wiring verified; neither native runner nor console export was executed. Next: physical-controller acceptance and contrast/TV readability, then analog/repeat and platform packaging checks. No browser, Site, workflow or paid-service changes.

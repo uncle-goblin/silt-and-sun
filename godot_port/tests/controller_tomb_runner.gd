@@ -1,0 +1,84 @@
+extends SceneTree
+## Authored end-to-end input runner for the native Sunstone route.
+
+const MAIN_SCENE = preload("res://sunstone_greybox.tscn")
+var failures: int = 0
+var _export_button: Button
+var _code: TextEdit
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var game = MAIN_SCENE.instantiate()
+	root.add_child(game)
+	var pad: Label = game.find_child("TombGamepadHint", true, false) as Label
+	var status: Label = game.find_child("TombStatus", true, false) as Label
+	_export_button = game.find_child("PortableSaveExport", true, false) as Button
+	_code = game.find_child("PortableSaveCode", true, false) as TextEdit
+	if not pad or not status or not _export_button or not _code:
+		push_error("Controller tomb scene controls are missing")
+		quit(1)
+		return
+	_press(JOY_BUTTON_DPAD_RIGHT)
+	var record: Dictionary = _record()
+	_expect(record.state.player.x == 1, "D-pad chooses one adjacent tile")
+	_press(JOY_BUTTON_START)
+	_press(JOY_BUTTON_DPAD_LEFT)
+	_expect(_record().state.player.x == 1 and pad.text.contains("Journal"), "journal pauses pad movement")
+	_press(JOY_BUTTON_B)
+	_press(JOY_BUTTON_A, 2)
+	_expect(_record().state.rubbings.amber, "approach and inspect Amber by A")
+	_press(JOY_BUTTON_B, 2)
+	_expect(_record().state.room == "gallery", "approach and enter gallery by B")
+	_press(JOY_BUTTON_RIGHT_SHOULDER, 4)
+	_expect(_record().angle == 180, "right shoulder turns inspection view")
+	_press(JOY_BUTTON_A, 2)
+	_expect(_record().state.rubbings.jade, "Jade rubbing recorded")
+	_press(JOY_BUTTON_X)
+	_press(JOY_BUTTON_A, 2)
+	_expect(pad.text.contains("Amber mark 1"), "seal editor opens at first mark")
+	_press(JOY_BUTTON_B)
+	_expect(not _record().state.opened, "abandoning seal entry does not open it")
+	_press(JOY_BUTTON_A)
+	for i: int in range(6):
+		var count: int = [1, 2, 3, 3, 1, 2][i]
+		_press(JOY_BUTTON_DPAD_UP, count)
+		if i < 5:
+			_press(JOY_BUTTON_DPAD_RIGHT)
+	_press(JOY_BUTTON_A)
+	_expect(_record().state.opened, "pad-only six-mark entry opens the seal")
+	_press(JOY_BUTTON_Y)
+	_press(JOY_BUTTON_B, 2)
+	_expect(_record().state.room == "vault", "selected unlocked doorway leads to vault")
+	_press(JOY_BUTTON_A, 2)
+	_expect(_record().state.collected and status.text.contains("Expedition complete"),
+		"pad-only route reaches the Sunstone ending")
+	print("Controller tomb checks: %d failures" % failures)
+	quit(1 if failures else 0)
+
+
+func _press(button: JoyButton, count: int = 1) -> void:
+	for index: int in range(count):
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = true
+		root.push_input(event)
+		var released: InputEventJoypadButton = InputEventJoypadButton.new()
+		released.button_index = button
+		released.pressed = false
+		root.push_input(released)
+
+
+func _record() -> Dictionary:
+	_export_button.pressed.emit()
+	var value: Variant = JSON.parse_string(_code.text)
+	return value if value is Dictionary else {"state": {"player": {"x": -99}, "room": "", "rubbings": {"amber": false, "jade": false}, "opened": false, "collected": false}, "angle": -1}
+
+
+func _expect(condition: bool, label: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(label)
