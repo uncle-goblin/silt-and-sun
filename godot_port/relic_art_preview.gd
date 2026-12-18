@@ -1,11 +1,13 @@
 extends Control
-## Small bottom-to-top atlas viewer. It reads existing source art only.
+## Small bottom-to-top atlas viewer for source and staged export art.
 ## This panel neither projects the room nor answers gameplay visibility.
 
 const ATLAS: Dictionary = {
 	"amber": "relic", "jade": "companion", "seal": "seal",
 	"pillar": "pillar", "treasure": "treasure", "keepsake": "keepsake"
 }
+const PACKAGED_ROOT: String = "res://tomb_assets"
+const PACKAGED_SETTING: String = "silt_sun/packaged_atlases"
 const BACK: Color = Color("#203340")
 const EDGE: Color = Color("#577284")
 
@@ -23,6 +25,14 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
+func configure_asset_root() -> void:
+	if ProjectSettings.get_setting(PACKAGED_SETTING, false) == true:
+		set_asset_root(PACKAGED_ROOT)
+	else:
+		var source_root: String = ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
+		set_asset_root(source_root.path_join("assets"))
+
+
 func set_asset_root(path: String) -> void:
 	if _root != path:
 		_root = path
@@ -33,7 +43,7 @@ func set_asset_root(path: String) -> void:
 func _load_asset(asset: String) -> Dictionary:
 	var png_path: String = _root.path_join(asset + "-atlas.png")
 	var meta_path: String = _root.path_join(asset + "-atlas.json")
-	if _root.is_empty() or not FileAccess.file_exists(png_path) or not FileAccess.file_exists(meta_path):
+	if _root.is_empty() or not FileAccess.file_exists(meta_path):
 		return {}
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
 	if not raw is Dictionary or raw.get("schema") != "silt-sun.horizontal-rgba.v1" \
@@ -59,12 +69,22 @@ func _load_asset(asset: String) -> Dictionary:
 	var dims: Vector2 = Vector2(float(raw.columns), float(raw.rows))
 	if raw.layers > dims.x * dims.y or tile.x * dims.x > 4096 or tile.y * dims.y > 4096:
 		return {}
-	var image: Image = Image.new()
-	if image.load(png_path) != OK or image.get_size() != Vector2i(tile * dims):
-		return {}
+	var expected_size: Vector2i = Vector2i(tile * dims)
 	var texture: Texture2D = null
-	if DisplayServer.get_name() != "headless":
-		texture = ImageTexture.create_from_image(image)
+	if _root == PACKAGED_ROOT:
+		if not ResourceLoader.exists(png_path, "Texture2D"):
+			return {}
+		texture = ResourceLoader.load(png_path, "Texture2D") as Texture2D
+		if texture == null or Vector2i(texture.get_size()) != expected_size:
+			return {}
+	else:
+		if not FileAccess.file_exists(png_path):
+			return {}
+		var image: Image = Image.new()
+		if image.load(png_path) != OK or image.get_size() != expected_size:
+			return {}
+		if DisplayServer.get_name() != "headless":
+			texture = ImageTexture.create_from_image(image)
 	return {
 		"texture": texture, "tile": tile, "columns": int(raw.columns),
 		"layers": int(raw.layers), "pivot": Vector2(float(pivot[0]), float(pivot[1])),

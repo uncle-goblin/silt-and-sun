@@ -137,3 +137,18 @@ test('native completion preserves exploration and confirms replay without a chec
   assert.match(harness,/canceling replay keeps the completed expedition/);
   assert.match(harness,/confirmed replay starts a fresh expedition/);
 });
+
+test('standalone Godot atlases are opt-in and preserve the source fallback',()=>{
+  const preview=text('relic_art_preview.gd');
+  const readme=text('README.md');
+  assert.match(text('sunstone_greybox.gd'),/_art_preview\.configure_asset_root\(\)/);
+  assert.match(preview,/const PACKAGED_ROOT: String = "res:\/\/tomb_assets"/);
+  assert.match(preview,/get_setting\(PACKAGED_SETTING, false\) == true/);
+  assert.match(preview,/source_root\.path_join\("assets"\)/);
+  assert.match(preview,/JSON\.parse_string\(FileAccess\.get_file_as_string\(meta_path\)\)/);
+  assert.match(preview,/if _root == PACKAGED_ROOT:[\s\S]*?ResourceLoader\.load\(png_path, "Texture2D"\)[\s\S]*?Vector2i\(texture\.get_size\(\)\) != expected_size[\s\S]*?\belse:[\s\S]*?image\.load\(png_path\)/);
+  assert.match(readme,/packaged_atlases=true/);
+  assert.match(readme,/\x60\*\.json\x60 to the \*\*non-resource export include filter/);
+  assert.match(readme,/for atlas in companion keepsake pillar relic seal treasure; do/);
+  assert.match(text('tests/relic_art_runner.gd'),/for prop: String in ArtPreview\.ATLAS/);
+});

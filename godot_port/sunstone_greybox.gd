@@ -215,8 +215,7 @@ func _build_interface() -> void:
 	side.add_child(art_row)
 	_art_preview = ArtPreview.new()
 	_art_preview.name = "TombArtPreview"
-	var source_root: String = ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
-	_art_preview.set_asset_root(source_root.path_join("assets"))
+	_art_preview.configure_asset_root()
 	art_row.add_child(_art_preview)
 	_art_notice = _label(art_row, "", 14)
 	_art_notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL

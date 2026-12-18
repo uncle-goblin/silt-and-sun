@@ -77,3 +77,37 @@ Future fixture check (authored, not run): `godot --headless --path godot_port --
 ### Finish and replay
 
 The tomb opens directly in Amber Court, with the expedition goal above the map. Recovering the Sunstone completes the expedition without ending exploration: optional treasures remain available. Press **Menu** to see the result and the treasure count, then **LB**, followed by **A**, to replay. **B** or **Menu** cancels replay and keeps the current expedition. Mouse players can choose **Replay expedition…** on the board and confirm in the results panel, or cancel and choose **Back to expedition**. The new run resets the live expedition only, not the saved offline checkpoint, backup, or exported codes. The controller tomb fixture now checks result, cancel, and confirmed replay on the existing main scene. This source checkpoint has not run in Godot.
+
+### Stage an offline desktop export (opt-in)
+
+Run this from the repository root. It creates a new temporary Godot project, without
+copying project caches, saves, or export credentials and without changing the checkout.
+No browser or source-launcher files change.
+
+```sh
+(
+  set -eu
+  stage=$(mktemp -d "${TMPDIR:-/tmp}/silt-sun-export.XXXXXX")
+  mkdir "$stage/tomb_assets" "$stage/tests"
+  cp godot_port/project.godot godot_port/*.gd godot_port/*.tscn godot_port/dungeon_geometry.json "$stage/"
+  cp godot_port/tests/relic_art_runner.gd "$stage/tests/"
+  for atlas in companion keepsake pillar relic seal treasure; do
+    cp "assets/$atlas-atlas.png" "assets/$atlas-atlas.json" "$stage/tomb_assets/"
+  done
+  printf '\n[silt_sun]\npackaged_atlases=true\n' >> "$stage/project.godot"
+  printf 'Staged project: %s\n' "$stage"
+)
+```
+
+Open the staged project in Godot 4 and let it import the six PNGs as textures.
+Choose **Export all resources in the project** so dynamic texture paths are included.
+Add `*.json` to the **non-resource export include filter**; the geometry and all
+six atlas metadata files must remain readable as raw JSON. Export outside the staging
+project. See [Godot's export guide](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html).
+
+After editor import, run `godot --headless --path "$stage" --script res://tests/relic_art_runner.gd`
+with `stage` set to the printed path. Then launch the exported build from a different
+directory with no sibling `assets` folder: record the amber rubbing, check that the
+relief appears and rotates, and exercise Room 1 through the debrief and replay. The
+source launcher still defaults to reading the repository's sibling `assets` folder.
+No standalone export was built or verified for this change.
