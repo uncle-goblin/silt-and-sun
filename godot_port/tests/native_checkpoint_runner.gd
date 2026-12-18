@@ -82,13 +82,13 @@ func _check_storage() -> void:
 	var current: Dictionary = slot.read_checkpoint()
 	_expect(current.ok and not current.recovered and current.state == second and current.angle == 90.0,
 		"valid primary roundtrip")
-	var before: String = FileAccess.get_file_as_text(primary)
+	var before: String = FileAccess.get_file_as_string(primary)
 	var invalid: Dictionary = second.duplicate(true)
 	invalid.collected = true
-	_expect(not slot.write_checkpoint(invalid, 0.0).ok and FileAccess.get_file_as_text(primary) == before,
+	_expect(not slot.write_checkpoint(invalid, 0.0).ok and FileAccess.get_file_as_string(primary) == before,
 		"invalid new state cannot replace current save")
 	_expect(DirAccess.make_dir_absolute(pending) == OK, "block staged destination")
-	_expect(not slot.write_checkpoint(first, 0.0).ok and FileAccess.get_file_as_text(primary) == before,
+	_expect(not slot.write_checkpoint(first, 0.0).ok and FileAccess.get_file_as_string(primary) == before,
 		"staging failure preserves primary")
 	_expect(DirAccess.remove_absolute(pending) == OK, "unblock staged destination")
 	var file: FileAccess = FileAccess.open(primary, FileAccess.WRITE)
@@ -100,10 +100,10 @@ func _check_storage() -> void:
 	var rescued: Dictionary = slot.read_checkpoint()
 	_expect(rescued.ok and rescued.recovered and rescued.state == first and rescued.angle == 0.0,
 		"corrupt primary resumes validated backup")
-	var saved_backup: String = FileAccess.get_file_as_text(backup)
+	var saved_backup: String = FileAccess.get_file_as_string(backup)
 	_expect(not slot.write_checkpoint(second, 0.0).ok \
-		and FileAccess.get_file_as_text(primary) == "{fixture corruption" \
-		and FileAccess.get_file_as_text(backup) == saved_backup, "suspect files are not silently overwritten")
+		and FileAccess.get_file_as_string(primary) == "{fixture corruption" \
+		and FileAccess.get_file_as_string(backup) == saved_backup, "suspect files are not silently overwritten")
 
 
 func _record_x() -> int:
