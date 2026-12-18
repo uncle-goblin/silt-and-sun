@@ -34,3 +34,7 @@ The journal shows the current objective, chambers visited, and treasures recover
 For the Godot port, preserve the pure summary input/output boundary: room visits, both rubbing flags, linked-seal status, main treasure and optional rewards in; counts, objective and completion flags out. Keep camera, scene nodes and UI strings outside persisted progression. Next: freeze equivalent movement, doorway, view-gated interaction and save fixtures for the first Godot greybox. Establish local/browser acceptance before calling the browser slice complete.
 
 Verification: local Node executed five new progress fixtures and five existing inventory, scarab, save-codec and passage checks against the generated game scripts; all 10 passed. All inline scripts and the Python assembler parsed. Image payloads were omitted only in the test input because Node did not render them. Browser, art and device acceptance pending.
+
+## Godot port parity v1
+
+Frozen two engine-neutral scenario traces covering an ordinary three-room Sunstone clear and a scarab/shortcut/keepsake route. The current assembled browser rules passed both traces locally in Node (36 commands including movement, invalid inputs, repeat interactions, and v1 save round trips). Real atlas metadata was used with a clear line-of-sight adapter; browser appearance, native rendering and Godot execution remain unverified. See [the parity contract](docs/GODOT_PORT.md). Next: implement separate scene-independent GDScript rules, feed them the same scenario JSON, then wire a greybox scene.

@@ -1,0 +1,363 @@
+{
+  "fixtureVersion": 1,
+  "saveVersion": 1,
+  "scenarios": [
+    {
+      "id": "sunstone-main-route",
+      "steps": [
+        {
+          "op": "step",
+          "at": [
+            0,
+            2
+          ],
+          "changed": false,
+          "expect": {
+            "room": "court",
+            "position": [
+              0,
+              4
+            ]
+          }
+        },
+        {
+          "op": "route",
+          "at": [
+            5,
+            0
+          ],
+          "reachable": false
+        },
+        {
+          "op": "enter",
+          "door": "to-gallery",
+          "result": "door-distance"
+        },
+        {
+          "op": "inspect",
+          "prop": "amber",
+          "angle": 0,
+          "result": "too-far"
+        },
+        {
+          "op": "walk",
+          "at": [
+            -4,
+            0
+          ]
+        },
+        {
+          "op": "inspect",
+          "prop": "amber",
+          "angle": 180,
+          "result": "wrong-side",
+          "expect": {
+            "amber": false
+          }
+        },
+        {
+          "op": "inspect",
+          "prop": "amber",
+          "angle": 0,
+          "result": "readable",
+          "expect": {
+            "amber": true
+          }
+        },
+        {
+          "op": "walk",
+          "at": [
+            0,
+            -4
+          ]
+        },
+        {
+          "op": "enter",
+          "door": "to-gallery",
+          "result": "entered",
+          "expect": {
+            "room": "gallery",
+            "position": [
+              0,
+              4
+            ],
+            "roomsVisited": 2
+          }
+        },
+        {
+          "op": "enter",
+          "door": "to-vault",
+          "result": "locked-door"
+        },
+        {
+          "op": "walk",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "op": "inspect",
+          "prop": "jade",
+          "angle": 180,
+          "result": "readable",
+          "expect": {
+            "jade": true
+          }
+        },
+        {
+          "op": "submit",
+          "amber": [
+            "diamond",
+            "peak",
+            "ring"
+          ],
+          "jade": [
+            "ring",
+            "diamond",
+            "peak"
+          ],
+          "changed": false,
+          "expect": {
+            "opened": false
+          }
+        },
+        {
+          "op": "walk",
+          "at": [
+            2,
+            -3
+          ]
+        },
+        {
+          "op": "submit",
+          "amber": [
+            "diamond",
+            "peak",
+            "ring"
+          ],
+          "jade": [
+            "ring",
+            "ring",
+            "ring"
+          ],
+          "changed": false,
+          "expect": {
+            "opened": false
+          }
+        },
+        {
+          "op": "submit",
+          "amber": [
+            "diamond",
+            "peak",
+            "ring"
+          ],
+          "jade": [
+            "ring",
+            "diamond",
+            "peak"
+          ],
+          "changed": true,
+          "expect": {
+            "opened": true
+          }
+        },
+        {
+          "op": "walk",
+          "at": [
+            0,
+            -4
+          ]
+        },
+        {
+          "op": "enter",
+          "door": "to-vault",
+          "result": "entered",
+          "expect": {
+            "room": "vault",
+            "position": [
+              0,
+              4
+            ],
+            "roomsVisited": 3
+          }
+        },
+        {
+          "op": "walk",
+          "at": [
+            1,
+            -2
+          ]
+        },
+        {
+          "op": "inspect",
+          "prop": "treasure",
+          "angle": 0,
+          "result": "collected",
+          "expect": {
+            "mainComplete": true,
+            "collectionComplete": false,
+            "treasuresRecovered": 1
+          }
+        },
+        {
+          "op": "inspect",
+          "prop": "treasure",
+          "angle": 0,
+          "result": "unavailable",
+          "expect": {
+            "treasuresRecovered": 1
+          }
+        },
+        {
+          "op": "roundtrip",
+          "angle": -1,
+          "expectedAngle": 359,
+          "expect": {
+            "room": "vault",
+            "mainComplete": true,
+            "collectionComplete": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "optional-shortcut-and-rewards",
+      "steps": [
+        {
+          "op": "enter",
+          "door": "secret-gallery",
+          "result": "unknown-door"
+        },
+        {
+          "op": "inspect",
+          "prop": "pillar",
+          "angle": 90,
+          "result": "dial",
+          "expect": {
+            "dial": 0
+          }
+        },
+        {
+          "op": "inspect",
+          "prop": "pillar",
+          "angle": 359,
+          "result": "dial",
+          "expect": {
+            "dial": 1
+          }
+        },
+        {
+          "op": "inspect",
+          "prop": "pillar",
+          "angle": 270,
+          "result": "dial",
+          "expect": {
+            "dial": 1
+          }
+        },
+        {
+          "op": "inspect",
+          "prop": "pillar",
+          "angle": 90,
+          "result": "dial",
+          "expect": {
+            "dial": 2
+          }
+        },
+        {
+          "op": "roundtrip",
+          "angle": 90,
+          "expectedAngle": 90,
+          "expect": {
+            "dial": 2,
+            "treasuresRecovered": 0
+          }
+        },
+        {
+          "op": "inspect",
+          "prop": "pillar",
+          "angle": 270,
+          "result": "dial",
+          "expect": {
+            "dial": 3,
+            "treasuresRecovered": 1,
+            "mainComplete": false
+          }
+        },
+        {
+          "op": "walk",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "op": "enter",
+          "door": "secret-gallery",
+          "result": "entered",
+          "expect": {
+            "room": "gallery",
+            "position": [
+              -4,
+              0
+            ],
+            "roomsVisited": 2
+          }
+        },
+        {
+          "op": "walk",
+          "at": [
+            -3,
+            4
+          ]
+        },
+        {
+          "op": "inspect",
+          "prop": "keepsake",
+          "angle": 0,
+          "result": "unavailable"
+        },
+        {
+          "op": "inspect",
+          "prop": "keepsake",
+          "angle": 270,
+          "result": "keepsake",
+          "expect": {
+            "treasuresRecovered": 2,
+            "mainComplete": false
+          }
+        },
+        {
+          "op": "walk",
+          "at": [
+            -4,
+            0
+          ]
+        },
+        {
+          "op": "enter",
+          "door": "secret-court",
+          "result": "entered",
+          "expect": {
+            "room": "court",
+            "position": [
+              4,
+              0
+            ]
+          }
+        },
+        {
+          "op": "roundtrip",
+          "angle": 0,
+          "expectedAngle": 0,
+          "expect": {
+            "dial": 3,
+            "treasuresRecovered": 2
+          }
+        }
+      ]
+    }
+  ]
+}

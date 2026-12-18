@@ -17,3 +17,5 @@ Expedition 11: finish the scarab puzzle to reveal a shortcut between Amber Court
 
 
 Expedition 14: the journal tracks the current objective, visited chambers and collected treasures. Recovering the Sunstone completes the expedition; optional treasure remains available afterward.
+
+Godot greybox planning: see [port parity contract and reference commands](docs/GODOT_PORT.md).
