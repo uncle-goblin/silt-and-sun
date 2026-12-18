@@ -123,12 +123,16 @@ func route(state: Dictionary, target: Vector2i) -> Variant:
 	return null
 
 
-func enter(state: Dictionary, door: String) -> Dictionary:
+func doors(state: Dictionary) -> Array:
 	var room: Dictionary = _room(state)
-	var doors: Array = room.doors.duplicate()
+	var result: Array = room.doors.duplicate(true)
 	if int(state.secrets.get("dial", 0)) == 3:
-		doors.append_array(room.shortcuts)
-	for row: Array in doors:
+		result.append_array(room.shortcuts.duplicate(true))
+	return result
+
+
+func enter(state: Dictionary, door: String) -> Dictionary:
+	for row: Array in doors(state):
 		if row[0] != door:
 			continue
 		if row[6] and not state.opened:

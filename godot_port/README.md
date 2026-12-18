@@ -1,6 +1,6 @@
-# Silt & Sun · Godot navigation foundation
+# Silt & Sun · Godot Sunstone greybox
 
-This is a scene-independent Godot 4 source candidate, not the playable build. Open the root browser `index.html` to play. No native renderer or scene is provided.
+This is an untextured Godot 4 scene candidate using the native rules. Open or import `godot_port/project.godot` and run the main scene when Godot execution is authorized. It has not run in Godot. The root browser `index.html` is still the established playable build.
 
 - `dungeon_navigation.gd` owns integer movement, stable north/east/south/west routing, camera-relative input, collision, unique visits, doorway traversal, and visibility/proximity guards.
 - `dungeon_geometry.json` contains the same three rooms and shortcut geometry as the browser reference. Each prop is `[id,x,y,radius]`; each door is `[id,x,y,destination,arrivalX,arrivalY,locked]`. Tile coordinates are integers and radii are in world units. Future UI may consume the data; the rules do not read disk or mutate caller state.
@@ -20,4 +20,10 @@ Future runtime check of all 37 commands in the canonical fixture, including the 
 godot --headless --path godot_port --script res://tests/puzzle_trace_runner.gd
 ```
 
-The file-free v1 codec accepts browser imports and emits the same JSON fields. It validates by reconstruction before offering a new state; malformed data returns an error with no replacement state. The fixture runner checks the four browser-generated golden saves and invalid samples. Initial UI must keep its active state on a failed decode. Godot's built-in JSON parser handles syntax; the strict checks here concern the v1 payload and progression. Renderer occlusion and the playable greybox remain. Neither native runner has been executed.
+The file-free v1 codec accepts browser imports and emits the same JSON fields. It validates by reconstruction before offering a new state; malformed data returns an error with no replacement state. The fixture runner checks the four browser-generated golden saves and invalid samples. Initial UI must keep its active state on a failed decode. Godot's built-in JSON parser handles syntax; the strict checks here concern the v1 payload and progression. Renderer occlusion remains. Neither native runner has been executed.
+
+## Greybox route
+
+Click a floor tile or walk with WASD/arrows. Pick Amber reliquary, then **Approach selected** and **Inspect selected**. Use the doorway picker to approach and enter Jade Gallery. Rotate the inspection view with Q/E or the view buttons (the map stays north-up); read the Jade rubbing, approach the linked seal, and copy both recorded sequences into the mark inputs. Open and enter the vault, then approach and inspect the Sunstone. The journal confirms the main ending independently of the optional treasure. Buttons remain an alternative when the keyboard focus is in a menu.
+
+No scene artwork, sprite occlusion, permanent storage, or browser changes. The save codec remains tested only by browser reference and authored native fixtures; the greybox does not expose slot saving.

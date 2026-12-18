@@ -1,0 +1,398 @@
+extends Control
+## Untextured player adapter. All progression belongs to the native domain rules.
+
+const Navigation = preload("res://dungeon_navigation.gd")
+const Puzzles = preload("res://dungeon_puzzles.gd")
+const ROOM_NAMES: Dictionary = {"court": "Amber Court", "gallery": "Jade Gallery", "vault": "Sunstone Vault"}
+const PROP_NAMES: Dictionary = {
+	"amber": "Amber reliquary", "jade": "Jade vessel", "seal": "Linked seal",
+	"pillar": "Stone pillar", "treasure": "Sunstone", "keepsake": "Hidden keepsake"
+}
+const MARKS: Array[String] = ["diamond", "peak", "ring"]
+const ROTATION_STEP: float = 45.0
+
+var _navigation: Navigation
+var _puzzles: Puzzles
+var _geometry: Dictionary = {}
+var _state: Dictionary = {}
+var _view: float = 0.0
+var _board_buttons: Dictionary = {}
+var _prop_ids: Array[String] = []
+var _door_ids: Array[String] = []
+var _mark_controls: Dictionary = {}
+var _header: Label
+var _status: Label
+var _journal: Label
+var _seal_panel: VBoxContainer
+var _prop_picker: OptionButton
+var _door_picker: OptionButton
+var _inspect_button: Button
+var _approach_button: Button
+var _door_button: Button
+var _ready_for_input: bool = false
+
+
+func _ready() -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://dungeon_geometry.json"))
+	if not data is Dictionary or int(data.get("schema", 0)) != 1:
+		var failure: Label = Label.new()
+		failure.text = "Could not load the Sunstone dungeon geometry."
+		add_child(failure)
+		return
+	_geometry = data
+	_navigation = Navigation.new(_geometry)
+	_puzzles = Puzzles.new(_navigation)
+	_build_interface()
+	_reset()
+	_ready_for_input = true
+
+
+func _label(parent: Node, content: String, size: int = 17) -> Label:
+	var label: Label = Label.new()
+	label.text = content
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", size)
+	parent.add_child(label)
+	return label
+
+
+func _button(parent: Node, title: String, action: Callable) -> Button:
+	var button: Button = Button.new()
+	button.text = title
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _build_interface() -> void:
+	var outer: MarginContainer = MarginContainer.new()
+	add_child(outer)
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for edge: String in ["left", "right", "top", "bottom"]:
+		outer.add_theme_constant_override("margin_" + edge, 16)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.follow_focus = true
+	outer.add_child(scroll)
+	var columns: HBoxContainer = HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 20)
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(columns)
+
+	var board_column: VBoxContainer = VBoxContainer.new()
+	board_column.custom_minimum_size.x = 485.0
+	columns.add_child(board_column)
+	_label(board_column, "Silt & Sun: Sunstone Vault", 27)
+	_header = _label(board_column, "", 21)
+	_label(board_column, "North-up map. Click a tile or use WASD/arrow keys.")
+	var board: GridContainer = GridContainer.new()
+	board.columns = 9
+	board_column.add_child(board)
+	for y: int in range(-4, 5):
+		for x: int in range(-4, 5):
+			var tile: Vector2i = Vector2i(x, y)
+			var cell: Button = _button(board, "", _walk_to.bind(tile))
+			cell.custom_minimum_size = Vector2(50, 34)
+			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_board_buttons[tile] = cell
+	_label(board_column, "P: player · D: doorway · X: locked · Amber/Jade: clue")
+	var view_row: HBoxContainer = HBoxContainer.new()
+	board_column.add_child(view_row)
+	_button(view_row, "Rotate left (Q)", _turn.bind(-ROTATION_STEP))
+	_button(view_row, "Rotate right (E)", _turn.bind(ROTATION_STEP))
+	_button(view_row, "Restart expedition", _reset)
+	_label(board_column, "View changes which surfaces can be inspected. The map stays north-up.")
+
+	var side: VBoxContainer = VBoxContainer.new()
+	side.custom_minimum_size.x = 420.0
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(side)
+	_label(side, "Field journal", 24)
+	_journal = _label(side, "")
+	_status = _label(side, "", 18)
+	_label(side, "Doorways", 21)
+	_door_picker = OptionButton.new()
+	side.add_child(_door_picker)
+	_door_button = _button(side, "Approach or enter doorway", _use_selected_door)
+
+	_label(side, "Objects", 21)
+	_prop_picker = OptionButton.new()
+	side.add_child(_prop_picker)
+	var object_row: HBoxContainer = HBoxContainer.new()
+	side.add_child(object_row)
+	_approach_button = _button(object_row, "Approach selected", _approach_prop)
+	_inspect_button = _button(object_row, "Inspect selected (Space)", _inspect_prop)
+
+	_seal_panel = VBoxContainer.new()
+	_label(_seal_panel, "Linked seal: copy each rubbing's three marks", 18)
+	side.add_child(_seal_panel)
+	for id: String in ["amber", "jade"]:
+		var row: HBoxContainer = HBoxContainer.new()
+		_seal_panel.add_child(row)
+		_label(row, str(PROP_NAMES[id]) + ":", 16)
+		var options: Array[OptionButton] = []
+		for i: int in range(3):
+			var choice: OptionButton = OptionButton.new()
+			choice.add_item("—")
+			choice.tooltip_text = "%s position %d" % [id.capitalize(), i + 1]
+			for mark: String in MARKS:
+				choice.add_item(mark)
+			row.add_child(choice)
+			options.append(choice)
+		_mark_controls[id] = options
+	_button(_seal_panel, "Submit marks at seal", _submit_seal)
+
+
+func _reset() -> void:
+	_state = _navigation.reset()
+	_view = 0.0
+	for sequence: Array in _mark_controls.values():
+		for choice: OptionButton in sequence:
+			choice.select(0)
+	_message("Start with the Amber reliquary. Approach it, then inspect the carving.")
+	_refresh()
+
+
+func _message(value: String) -> void:
+	_status.text = value
+
+
+func _walk_to(tile: Vector2i) -> void:
+	var path: Variant = _navigation.route(_state, tile)
+	if path == null:
+		_message("That tile is blocked. Pick a neighboring floor tile.")
+		return
+	for step_tile: Vector2i in path:
+		_state = _navigation.step(_state, step_tile)
+	_refresh()
+
+
+func _walk_one(direction: Vector2i) -> void:
+	var player: Vector2i = _state.player
+	var next: Dictionary = _navigation.step(_state, player + direction)
+	if next == _state:
+		_message("The path is blocked in that direction.")
+		return
+	_state = next
+	_refresh()
+
+
+func _turn(amount: float) -> void:
+	_view = _navigation.normalize_view(_view + amount)
+	_refresh()
+
+
+func _use_selected_door() -> void:
+	var index: int = _door_picker.selected
+	if index < 0 or index >= _door_ids.size():
+		return
+	for door: Array in _navigation.doors(_state):
+		if door[0] != _door_ids[index]:
+			continue
+		if door[6] and not _state.opened:
+			_message("This doorway needs the linked seal.")
+			return
+		var tile: Vector2i = Vector2i(int(door[1]), int(door[2]))
+		if _state.player != tile:
+			_walk_to(tile)
+			if _state.player == tile:
+				_message("At the doorway. Use the doorway control again or press Enter.")
+			return
+		_enter(str(door[0]))
+		return
+
+
+func _enter(door_id: String) -> void:
+	var out: Dictionary = _navigation.enter(_state, door_id)
+	if out.result == "entered":
+		_state = out.state
+		_message("Entered " + str(ROOM_NAMES[_state.room]) + ".")
+		_refresh()
+	else:
+		_message("Doorway: " + str(out.result).replace("-", " ") + ".")
+
+
+func _selected_prop() -> String:
+	var index: int = _prop_picker.selected
+	return _prop_ids[index] if index >= 0 and index < _prop_ids.size() else ""
+
+
+func _approach_prop() -> void:
+	var id: String = _selected_prop()
+	if id.is_empty():
+		return
+	if _navigation.near(_state, id):
+		_message("In range of " + str(PROP_NAMES[id]) + ". Inspect it now.")
+		return
+	var probe: Dictionary = _state.duplicate()
+	var best: int = 1000
+	var chosen: Vector2i = _state.player
+	for key: Vector2i in _board_buttons:
+		probe.player = key
+		if not _navigation.near(probe, id):
+			continue
+		var route: Variant = _navigation.route(_state, key)
+		if route != null and route.size() < best:
+			best = route.size()
+			chosen = key
+	if best == 1000:
+		_message("No reachable inspection tile here.")
+		return
+	_walk_to(chosen)
+	_message("In range of " + str(PROP_NAMES[id]) + ". Inspect it now.")
+
+
+func _inspect_prop() -> void:
+	var id: String = _selected_prop()
+	if id.is_empty():
+		return
+	var previous: Dictionary = _state
+	# This untextured test has no sprite occlusion; the domain still applies pose and range.
+	var result: Dictionary = _puzzles.inspect(_state, id, _view, false)
+	_state = result.state
+	match result.result:
+		"readable":
+			_message("Rubbing recorded in the journal: " + str(PROP_NAMES[id]) + ".")
+		"wrong-side":
+			_message("The carving faces away. Rotate the view and inspect again.")
+		"too-far":
+			_message("Too far away. Use Approach selected or move closer.")
+		"collected":
+			_message("Expedition complete: you recovered the Sunstone!")
+		"keepsake":
+			_message("Optional keepsake recovered.")
+		"dial":
+			var marks: int = int(_state.secrets.get("dial", 0))
+			if marks == 3 and previous != _state:
+				_message("Scarab recovered. A side passage is now open.")
+			elif marks == 3:
+				_message("The scarab passage is already open.")
+			else:
+				_message("Scarab marks %d / 3. Inspect at the seam, quarter turn, then opposite that turn." % marks)
+		"seal":
+			_message("Enter the marks from the two rubbings in journal order.")
+		"pillar":
+			_message("This pillar only blocks movement.")
+		_:
+			_message("Nothing visible to inspect from here.")
+	_refresh()
+
+
+func _submit_seal() -> void:
+	if not _state.rubbings.amber or not _state.rubbings.jade:
+		_message("Both rubbings are required before the marks can unlock the seal.")
+		return
+	if not _navigation.near(_state, "seal"):
+		_message("Approach the linked seal before submitting the marks.")
+		return
+	var options: Dictionary = {}
+	for id: String in _mark_controls:
+		var values: Array = []
+		for choice: OptionButton in _mark_controls[id]:
+			values.append(choice.get_item_text(choice.selected))
+		options[id] = values
+	var next: Dictionary = _puzzles.submit(_state, options)
+	if next == _state:
+		_message("The seal did not open. Recheck the order in the journal.")
+		return
+	_state = next
+	_message("Seal open. Enter the Sunstone Vault.")
+	_refresh()
+
+
+func _sync_picker(picker: OptionButton, old: Array[String], ids: Array[String], names: Array[String]) -> void:
+	if old == ids and picker.item_count > 0:
+		# The door label may change from locked to ready without changing its ID.
+		var labels_match: bool = true
+		for i: int in range(names.size()):
+			if picker.get_item_text(i) != names[i]:
+				labels_match = false
+				break
+		if labels_match:
+			return
+	var selected_id: String = old[picker.selected] if picker.selected >= 0 and picker.selected < old.size() else ""
+	picker.clear()
+	for title: String in names:
+		picker.add_item(title)
+	picker.disabled = ids.is_empty()
+	if not ids.is_empty():
+		picker.select(maxi(0, ids.find(selected_id)))
+
+
+func _refresh() -> void:
+	var progress: Dictionary = _puzzles.progress(_state)
+	_header.text = "%s · View %d°" % [ROOM_NAMES[_state.room], roundi(_view)]
+	var notes: Array[String] = [
+		"Chambers %d / 3 · Treasures %d / 4" % [progress.roomsVisited, progress.treasuresRecovered]
+	]
+	if _state.rubbings.amber:
+		notes.append("Amber: " + " / ".join(PackedStringArray(Puzzles.ANSWERS.amber)))
+	if _state.rubbings.jade:
+		notes.append("Jade: " + " / ".join(PackedStringArray(Puzzles.ANSWERS.jade)))
+	if progress.mainComplete:
+		notes.append("Expedition complete. Optional treasures are still available." if not progress.collectionComplete
+			else "Expedition complete. All treasures recovered.")
+	elif _state.opened:
+		notes.append("Find and inspect the Sunstone." if _state.room == "vault" else "Enter the Sunstone Vault.")
+	elif _state.rubbings.amber and _state.rubbings.jade:
+		notes.append("Use the two rubbings to open the linked seal.")
+	else:
+		notes.append("Record the Amber and Jade rubbings.")
+	_journal.text = "\n".join(PackedStringArray(notes))
+	_seal_panel.visible = _state.room == "gallery" and not _state.opened
+
+	var ids: Array[String] = []
+	var names: Array[String] = []
+	var door_tiles: Dictionary = {}
+	for door: Array in _navigation.doors(_state):
+		var locked: bool = bool(door[6]) and not _state.opened
+		ids.append(str(door[0]))
+		names.append(("Locked: " if locked else "") + ("Hidden passage: " if str(door[0]).begins_with("secret-") else "")
+			+ str(ROOM_NAMES[door[3]]))
+		door_tiles[Vector2i(int(door[1]),int(door[2]))] = "X" if locked else "D"
+	_sync_picker(_door_picker, _door_ids, ids, names)
+	_door_ids = ids
+	_door_button.disabled = ids.is_empty()
+
+	var props: Array[String] = []
+	var prop_names: Array[String] = []
+	var prop_tiles: Dictionary = {}
+	for row: Array in _geometry.rooms[_state.room].props:
+		var id: String = str(row[0])
+		if _navigation.inspection_guard(_state, id, _view) == "unavailable":
+			continue
+		var name: String = str(PROP_NAMES[id])
+		props.append(id)
+		prop_names.append(name)
+		prop_tiles[Vector2i(int(row[1]),int(row[2]))] = {
+			"amber": "Amber", "jade": "Jade", "seal": "Seal",
+			"pillar": "Pillar", "treasure": "Prize", "keepsake": "Secret"
+		}[id]
+	_sync_picker(_prop_picker, _prop_ids, props, prop_names)
+	_prop_ids = props
+	_approach_button.disabled = props.is_empty()
+	_inspect_button.disabled = props.is_empty()
+
+	for tile: Vector2i in _board_buttons:
+		var cell: Button = _board_buttons[tile]
+		var floor_clear: bool = _navigation.clear(tile, tile, _state)
+		var visited: bool = _state.visits[_state.room].has("%d,%d" % [tile.x, tile.y])
+		var label: String = str(prop_tiles.get(tile, door_tiles.get(tile, "·" if visited else "")))
+		cell.text = "P" if tile == _state.player else label
+		cell.disabled = not floor_clear
+		cell.tooltip_text = "Tile %d, %d%s" % [tile.x, tile.y, " · " + label if not label.is_empty() else ""]
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not _ready_for_input or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_W, KEY_UP: _walk_one(Vector2i(0, -1))
+		KEY_A, KEY_LEFT: _walk_one(Vector2i(-1, 0))
+		KEY_S, KEY_DOWN: _walk_one(Vector2i(0, 1))
+		KEY_D, KEY_RIGHT: _walk_one(Vector2i(1, 0))
+		KEY_Q: _turn(-ROTATION_STEP)
+		KEY_E: _turn(ROTATION_STEP)
+		KEY_SPACE: _inspect_prop()
+		KEY_ENTER, KEY_KP_ENTER: _use_selected_door()
+		_: return
+	get_viewport().set_input_as_handled()

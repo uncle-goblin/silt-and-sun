@@ -50,3 +50,7 @@ Added scene-independent GDScript effects for both rubbings, three scarab marks, 
 ## Godot browser v1 save parity
 
 Ported the file-free v1 codec with bounded input, canonical visit keys, portal/progression witnesses, independent angle and facing, and fail-closed decoding. The native runner now includes all 37 shared commands, four browser-generated golden saves and malformed/contradictory input checks. The browser reference produced and verified those four payloads; native GDScript execution remains pending. Next gate is local Godot parity, then a scene using the native rules. No native storage, rendering, or browser gameplay changes.
+
+## Godot Sunstone greybox candidate
+
+The separate Godot project now has a main scene with a north-up interactive board, routes and doorway controls, camera-angle inspection, main and optional puzzle interactions, a six-mark seal form, an objective journal, and a Sunstone ending. UI calls the existing native rule code; browser files and save behavior are unchanged. This is source-only: actual Godot import, both headless runners and a full graphical playthrough remain pending. No sprite occlusion or native save UI. Verify all three before final graphics.

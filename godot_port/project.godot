@@ -2,7 +2,13 @@
 config_version=5
 
 [application]
-config/name="Silt & Sun · Port Rules"
+config/name="Silt & Sun · Sunstone Greybox"
+run/main_scene="res://sunstone_greybox.tscn"
+
+[display]
+window/size/viewport_width=1152
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
