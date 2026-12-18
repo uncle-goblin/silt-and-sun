@@ -18,3 +18,7 @@ Static checks only. tests/dial.test.cjs targets the assembled rules. Fixtures, b
 ## Checkpoint 05 · Expedition 11
 
 Completing the scarab reveals reciprocal east/west passages between court and gallery. Door controls, map, wall gaps and transitions use the dynamic room definition. Save validation accepts either legitimate gallery entrance; vault requirements are unchanged. Static anchor checks completed; passage fixtures and browser acceptance pending. Next: improve doorway discovery feedback and accessibility.
+
+## Checkpoint 06 · Expedition 12
+
+The prior consistency check falsely flagged the old reward text because it was a prefix of the replacement. Discovery now explicitly directs players to the east wall and map; map tile accessible labels name their destination. Added journal regression fixture. Static replacement checks only; runtime and browser tests deferred. Next: improve optional treasure inventory and journal organization.
