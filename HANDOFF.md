@@ -26,3 +26,11 @@ The prior consistency check falsely flagged the old reward text because it was a
 ## Expedition 13
 
 Journal separates progression clues from four individually tracked treasures. Inventory is derived from existing flags, requiring no save migration. Regression fixture added; runtime deferred. Next: completion summary and exploration goals.
+
+## Expedition 14 · Expedition summary
+
+The journal shows the current objective, chambers visited, and treasures recovered, with a clear completion state when the Sunstone is recovered. Optional treasure completion remains separate. The summary is calculated from existing state after ordinary play, load, import or reset and does not store another progress field. No save migration, art change or live deployment.
+
+For the Godot port, preserve the pure summary input/output boundary: room visits, both rubbing flags, linked-seal status, main treasure and optional rewards in; counts, objective and completion flags out. Keep camera, scene nodes and UI strings outside persisted progression. Next: freeze equivalent movement, doorway, view-gated interaction and save fixtures for the first Godot greybox. Establish local/browser acceptance before calling the browser slice complete.
+
+Verification: local Node executed five new progress fixtures and five existing inventory, scarab, save-codec and passage checks against the generated game scripts; all 10 passed. All inline scripts and the Python assembler parsed. Image payloads were omitted only in the test input because Node did not render them. Browser, art and device acceptance pending.

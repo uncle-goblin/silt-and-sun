@@ -1,4 +1,4 @@
-# Silt & Sun · Expedition 10
+# Silt & Sun · Expedition 14
 
 Open index.html offline. Walk with WASD, rotate with Q/E, inspect with Space and use Enter on a doorway. Explore Amber Court and Jade Gallery to unlock the Sunstone Vault. The north-up map routes to reachable tiles. Optional keepsakes reward changes in viewpoint.
 
@@ -14,3 +14,6 @@ Movement interpolates between legal tiles in both draw modes. One extra directio
 Optional challenge — select the Amber Court pillar. Follow the journal clues using the rotation slider or Q/E and inspect each alignment. Lit arcs show progress. The brooch survives saves and has no effect on the vault seal.
 
 Expedition 11: finish the scarab puzzle to reveal a shortcut between Amber Court and Jade Gallery. The vault still requires both rubbings and the linked seal.
+
+
+Expedition 14: the journal tracks the current objective, visited chambers and collected treasures. Recovering the Sunstone completes the expedition; optional treasure remains available afterward.
