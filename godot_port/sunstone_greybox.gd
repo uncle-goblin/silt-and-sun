@@ -9,6 +9,10 @@ const PROP_NAMES: Dictionary = {
 	"amber": "Amber reliquary", "jade": "Jade vessel", "seal": "Linked seal",
 	"pillar": "Stone pillar", "treasure": "Sunstone", "keepsake": "Hidden keepsake"
 }
+const PROP_MARKS: Dictionary = {
+	"amber": "Amber", "jade": "Jade", "seal": "Seal",
+	"pillar": "Pillar", "treasure": "Prize", "keepsake": "Secret"
+}
 const MARKS: Array[String] = ["diamond", "peak", "ring"]
 const ROTATION_STEP: float = 45.0
 
@@ -19,6 +23,8 @@ var _geometry: Dictionary = {}
 var _state: Dictionary = {}
 var _view: float = 0.0
 var _board_buttons: Dictionary = {}
+var _prop_tiles: Dictionary = {}
+var _target_hint: Label
 var _prop_ids: Array[String] = []
 var _door_ids: Array[String] = []
 var _mark_controls: Dictionary = {}
@@ -89,16 +95,18 @@ func _build_interface() -> void:
 	columns.add_child(board_column)
 	_label(board_column, "Silt & Sun: Sunstone Vault", 27)
 	_header = _label(board_column, "", 21)
-	_label(board_column, "North-up map. Click a tile or use WASD/arrow keys.")
+	_label(board_column, "North-up map. Click a floor tile to move, or an object to approach it.")
 	var board: GridContainer = GridContainer.new()
 	board.columns = 9
 	board_column.add_child(board)
+	board.name = "TombBoard"
 	for y: int in range(-4, 5):
 		for x: int in range(-4, 5):
 			var tile: Vector2i = Vector2i(x, y)
-			var cell: Button = _button(board, "", _walk_to.bind(tile))
+			var cell: Button = _button(board, "", _activate_tile.bind(tile))
 			cell.custom_minimum_size = Vector2(50, 34)
 			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cell.name = "Tile_%d_%d" % [x + 4, y + 4]
 			_board_buttons[tile] = cell
 	_label(board_column, "P: player · D: doorway · X: locked · Amber/Jade: clue")
 	var view_row: HBoxContainer = HBoxContainer.new()
@@ -122,11 +130,16 @@ func _build_interface() -> void:
 
 	_label(side, "Objects", 21)
 	_prop_picker = OptionButton.new()
+	_prop_picker.name = "TombObjectPicker"
+	_prop_picker.item_selected.connect(_on_prop_selected)
 	side.add_child(_prop_picker)
+	_target_hint = _label(side, "", 15)
+	_target_hint.name = "TombTargetHint"
 	var object_row: HBoxContainer = HBoxContainer.new()
 	side.add_child(object_row)
 	_approach_button = _button(object_row, "Approach selected", _approach_prop)
 	_inspect_button = _button(object_row, "Inspect selected (Space)", _inspect_prop)
+	_inspect_button.name = "TombInspect"
 
 	_seal_panel = VBoxContainer.new()
 	_label(_seal_panel, "Linked seal: copy each rubbing's three marks", 18)
@@ -210,6 +223,24 @@ func _reset() -> void:
 
 func _message(value: String) -> void:
 	_status.text = value
+
+
+func _activate_tile(tile: Vector2i) -> void:
+	var id: String = str(_prop_tiles.get(tile, ""))
+	if id.is_empty():
+		_walk_to(tile)
+		return
+	var selected: int = _prop_ids.find(id)
+	if selected < 0:
+		return
+	_prop_picker.select(selected)
+	_approach_prop()
+	# A target that was already within reach may not have moved the player.
+	_refresh()
+
+
+func _on_prop_selected(_index: int) -> void:
+	_refresh()
 
 
 func _walk_to(tile: Vector2i) -> void:
@@ -411,7 +442,7 @@ func _refresh() -> void:
 
 	var props: Array[String] = []
 	var prop_names: Array[String] = []
-	var prop_tiles: Dictionary = {}
+	_prop_tiles.clear()
 	for row: Array in _geometry.rooms[_state.room].props:
 		var id: String = str(row[0])
 		if _navigation.inspection_guard(_state, id, _view) == "unavailable":
@@ -419,23 +450,33 @@ func _refresh() -> void:
 		var name: String = str(PROP_NAMES[id])
 		props.append(id)
 		prop_names.append(name)
-		prop_tiles[Vector2i(int(row[1]),int(row[2]))] = {
-			"amber": "Amber", "jade": "Jade", "seal": "Seal",
-			"pillar": "Pillar", "treasure": "Prize", "keepsake": "Secret"
-		}[id]
+		_prop_tiles[Vector2i(int(row[1]),int(row[2]))] = id
 	_sync_picker(_prop_picker, _prop_ids, props, prop_names)
 	_prop_ids = props
-	_approach_button.disabled = props.is_empty()
-	_inspect_button.disabled = props.is_empty()
+	var selected_prop: String = _selected_prop()
+	_approach_button.disabled = selected_prop.is_empty()
+	_inspect_button.disabled = selected_prop.is_empty()
+	if selected_prop.is_empty():
+		_target_hint.text = "No object selected."
+	elif _navigation.near(_state, selected_prop):
+		_target_hint.text = "Target: %s · in reach. Inspect; rotate the view if needed." % PROP_NAMES[selected_prop]
+	else:
+		_target_hint.text = "Target: %s · approach before inspecting." % PROP_NAMES[selected_prop]
 
 	for tile: Vector2i in _board_buttons:
 		var cell: Button = _board_buttons[tile]
 		var floor_clear: bool = _navigation.clear(tile, tile, _state)
 		var visited: bool = _state.visits[_state.room].has("%d,%d" % [tile.x, tile.y])
-		var label: String = str(prop_tiles.get(tile, door_tiles.get(tile, "·" if visited else "")))
-		cell.text = "P" if tile == _state.player else label
-		cell.disabled = not floor_clear
-		cell.tooltip_text = "Tile %d, %d%s" % [tile.x, tile.y, " · " + label if not label.is_empty() else ""]
+		var id: String = str(_prop_tiles.get(tile, ""))
+		var selected: bool = not id.is_empty() and id == selected_prop
+		var label: String = str(PROP_MARKS[id]) if not id.is_empty() else str(door_tiles.get(tile, "·" if visited else ""))
+		cell.text = ("P" if tile == _state.player else label) + ("*" if selected else "")
+		# A solid target is clickable as an object, never as a walk destination.
+		cell.disabled = id.is_empty() and not floor_clear
+		cell.modulate = Color("#ffda87") if selected else Color.WHITE
+		cell.tooltip_text = "Approach %s%s" % [PROP_NAMES[id], " (selected)" if selected else ""] if not id.is_empty() else (
+			"Tile %d, %d%s" % [tile.x, tile.y, " · " + label if not label.is_empty() else ""]
+		)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

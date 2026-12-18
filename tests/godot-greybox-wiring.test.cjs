@@ -30,3 +30,13 @@ test('portable save UI only commits a decoded replacement and never writes manua
   assert.doesNotMatch(script,/FileAccess\.open|store_string|user:\/\//);
   assert.match(text('tests/portable_save_runner.gd'),/MAIN_SCENE\.instantiate\(\)/);
 });
+
+test('solid prop tiles approach the selected object instead of walking into it',()=>{
+  const script=text('sunstone_greybox.gd');
+  assert.match(script,/_activate_tile\.bind\(tile\)/);
+  assert.match(script,/cell\.disabled = id\.is_empty\(\) and not floor_clear/);
+  const click=script.slice(script.indexOf('func _activate_tile'),script.indexOf('func _on_prop_selected'));
+  assert.match(click,/_prop_tiles\.get\(tile[\s\S]*?_prop_picker\.select\(selected\)[\s\S]*?_approach_prop\(\)/);
+  assert.doesNotMatch(click,/_inspect_prop\(/);
+  assert.match(text('tests/target_focus_runner.gd'),/MAIN_SCENE\.instantiate\(\)/);
+});

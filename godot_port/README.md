@@ -37,3 +37,9 @@ Future native scene check (authored, not run):
 ```sh
 godot --headless --path godot_port --script res://tests/portable_save_runner.gd
 ```
+
+### Target selection
+
+Clicking a named object on the board selects it and walks to an available inspection tile, even if the object itself is solid. The selected target has an asterisk, highlight, and reach hint. **Inspect selected** still performs the actual interaction. Unnamed floor tiles continue to route normally. This affects only the native greybox.
+
+Future headless scene check (authored, not run): `godot --headless --path godot_port --script res://tests/target_focus_runner.gd`.
