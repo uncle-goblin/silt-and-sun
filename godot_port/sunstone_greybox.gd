@@ -18,6 +18,15 @@ const PROP_MARKS: Dictionary = {
 }
 const MARKS: Array[String] = ["diamond", "peak", "ring"]
 const ROTATION_STEP: float = 45.0
+# Presentation only. The board still gets its roles from the existing walk and
+# inspection checks, so a styled tile never makes a hidden prop discoverable.
+const ROOM_TILE_PALETTES: Dictionary = {
+	"court": ["#34231d", "#74513a", "#8a6246", "#66432a", "#e7ae62"],
+	"gallery": ["#192824", "#2d5547", "#396456", "#28493e", "#91d6b1"],
+	"vault": ["#2c231e", "#635236", "#746540", "#56432a", "#f0ca70"]
+}
+const TILE_ROLES: Array[String] = ["wall", "floor", "floor_alt", "walked", "object", "door", "locked", "player", "selected"]
+
 const SAFE_X: int = 64
 const SAFE_Y: int = 36
 
@@ -36,6 +45,8 @@ var _compass: Compass
 var _view_picker: OptionButton
 var _view_heading: Label
 var _board_buttons: Dictionary = {}
+var _board_styles: Dictionary = {}
+var _board_palette_room: String = ""
 var _prop_tiles: Dictionary = {}
 var _target_hint: Label
 var _art_preview: ArtPreview
@@ -593,7 +604,56 @@ func _sync_picker(picker: OptionButton, old: Array[String], ids: Array[String], 
 		picker.select(maxi(0, ids.find(selected_id)))
 
 
+func _tile_style(fill: Color, trim: Color, width: int = 2) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = trim
+	box.set_border_width_all(width)
+	box.set_corner_radius_all(3)
+	return box
+
+
+func _ensure_room_palette(room: String) -> void:
+	if _board_palette_room == room:
+		return
+	_board_palette_room = room
+	var palette: Array = ROOM_TILE_PALETTES[room]
+	var accent: Color = Color(str(palette[4]))
+	var colors: Array[Color] = [
+		Color(str(palette[0])), Color(str(palette[1])), Color(str(palette[2])),
+		Color(str(palette[3])), accent.darkened(0.60), accent.darkened(0.67),
+		Color("#6c302b"), Color("#174462"), Color("#6e4b20")
+	]
+	_board_styles.clear()
+	for index: int in range(TILE_ROLES.size()):
+		var role: String = TILE_ROLES[index]
+		var fill: Color = colors[index]
+		var trim: Color = fill.lightened(0.15)
+		if index >= 4:
+			trim = accent if role != "player" else Color("#9de2ff")
+		_board_styles[role] = [
+			_tile_style(fill, trim), _tile_style(fill.lightened(0.12), trim),
+			_tile_style(fill.darkened(0.12), trim)
+		]
+
+
+func _paint_board_tile(cell: Button, role: String) -> void:
+	if cell.has_meta("tomb_art_role") and cell.get_meta("tomb_art_role") == role \
+			and cell.get_meta("tomb_art_room") == _board_palette_room:
+		return
+	var styles: Array = _board_styles[role]
+	cell.add_theme_stylebox_override("normal", styles[0])
+	cell.add_theme_stylebox_override("disabled", styles[0])
+	cell.add_theme_stylebox_override("hover", styles[1])
+	cell.add_theme_stylebox_override("pressed", styles[2])
+	for field: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		cell.add_theme_color_override(field, Color("#fff2d7"))
+	cell.set_meta("tomb_art_role", role)
+	cell.set_meta("tomb_art_room", _board_palette_room)
+
+
 func _refresh() -> void:
+	_ensure_room_palette(str(_state.room))
 	var progress: Dictionary = _puzzles.progress(_state)
 	_header.text = str(ROOM_NAMES[_state.room])
 	_sync_view_controls()
@@ -663,7 +723,18 @@ func _refresh() -> void:
 		cell.text = ("P" if tile == _state.player else label) + ("*" if selected else "")
 		# A solid target is clickable as an object, never as a walk destination.
 		cell.disabled = id.is_empty() and not floor_clear
-		cell.modulate = Color("#ffda87") if selected else Color.WHITE
+		var role: String = "floor" if (tile.x + tile.y) % 2 == 0 else "floor_alt"
+		if not floor_clear:
+			role = "wall"
+		if visited and floor_clear:
+			role = "walked"
+		if door_tiles.has(tile):
+			role = "locked" if door_tiles[tile] == "X" else "door"
+		if not id.is_empty():
+			role = "selected" if selected else "object"
+		if tile == _state.player:
+			role = "player"
+		_paint_board_tile(cell, role)
 		cell.tooltip_text = "Approach %s%s" % [PROP_NAMES[id], " (selected)" if selected else ""] if not id.is_empty() else (
 			"Tile %d, %d%s" % [tile.x, tile.y, " · " + label if not label.is_empty() else ""]
 		)
