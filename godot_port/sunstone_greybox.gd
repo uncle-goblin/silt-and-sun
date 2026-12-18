@@ -3,6 +3,7 @@ extends Control
 
 const Navigation = preload("res://dungeon_navigation.gd")
 const Puzzles = preload("res://dungeon_puzzles.gd")
+const Save = preload("res://dungeon_save.gd")
 const ROOM_NAMES: Dictionary = {"court": "Amber Court", "gallery": "Jade Gallery", "vault": "Sunstone Vault"}
 const PROP_NAMES: Dictionary = {
 	"amber": "Amber reliquary", "jade": "Jade vessel", "seal": "Linked seal",
@@ -13,6 +14,7 @@ const ROTATION_STEP: float = 45.0
 
 var _navigation: Navigation
 var _puzzles: Puzzles
+var _save: Save
 var _geometry: Dictionary = {}
 var _state: Dictionary = {}
 var _view: float = 0.0
@@ -30,6 +32,9 @@ var _inspect_button: Button
 var _approach_button: Button
 var _door_button: Button
 var _ready_for_input: bool = false
+var _save_panel: VBoxContainer
+var _save_code: TextEdit
+var _save_notice: Label
 
 
 func _ready() -> void:
@@ -42,6 +47,7 @@ func _ready() -> void:
 	_geometry = data
 	_navigation = Navigation.new(_geometry)
 	_puzzles = Puzzles.new(_navigation)
+	_save = Save.new(_navigation)
 	_build_interface()
 	_reset()
 	_ready_for_input = true
@@ -140,14 +146,64 @@ func _build_interface() -> void:
 			options.append(choice)
 		_mark_controls[id] = options
 	_button(_seal_panel, "Submit marks at seal", _submit_seal)
+	var toggle: Button = _button(side, "Portable save tools", _toggle_save_panel)
+	toggle.name = "PortableSaveToggle"
+	_save_panel = VBoxContainer.new()
+	_save_panel.hide()
+	side.add_child(_save_panel)
+	_label(_save_panel, "Copy exported JSON somewhere safe, or paste a browser v1 save. Nothing is stored automatically.", 15)
+	_save_code = TextEdit.new()
+	_save_code.name = "PortableSaveCode"
+	_save_code.custom_minimum_size.y = 105.0
+	_save_code.placeholder_text = "Paste a Silt & Sun v1 save here"
+	_save_panel.add_child(_save_code)
+	var save_row: HBoxContainer = HBoxContainer.new()
+	_save_panel.add_child(save_row)
+	var export_button: Button = _button(save_row, "Export current", _export_portable)
+	export_button.name = "PortableSaveExport"
+	var import_button: Button = _button(save_row, "Import pasted save", _import_portable)
+	import_button.name = "PortableSaveImport"
+	_save_notice = _label(_save_panel, "", 15)
+	_save_notice.name = "PortableSaveNotice"
+
+
+func _toggle_save_panel() -> void:
+	_save_panel.visible = not _save_panel.visible
+
+
+func _export_portable() -> void:
+	var encoded: Dictionary = _save.encode(_state, _view)
+	if not encoded.ok:
+		_save_notice.text = str(encoded.error) + " Existing text was kept."
+		return
+	_save_code.text = str(encoded.data)
+	_save_notice.text = "Export ready. Copy the entire JSON to keep a backup."
+
+
+func _import_portable() -> void:
+	var decoded: Dictionary = _save.decode(_save_code.text)
+	if not decoded.ok:
+		_save_notice.text = str(decoded.error) + " Current expedition was kept."
+		return
+	# Commit only after a validated replacement is available.
+	_state = decoded.state
+	_view = decoded.angle
+	_reset_marks()
+	_refresh()
+	_message("Imported expedition. Continue from the restored chamber.")
+	_save_notice.text = "Imported v1 save. Room, view and expedition progress restored."
+
+
+func _reset_marks() -> void:
+	for sequence: Array in _mark_controls.values():
+		for choice: OptionButton in sequence:
+			choice.select(0)
 
 
 func _reset() -> void:
 	_state = _navigation.reset()
 	_view = 0.0
-	for sequence: Array in _mark_controls.values():
-		for choice: OptionButton in sequence:
-			choice.select(0)
+	_reset_marks()
 	_message("Start with the Amber reliquary. Approach it, then inspect the carving.")
 	_refresh()
 
@@ -383,7 +439,7 @@ func _refresh() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not _ready_for_input or not event is InputEventKey or not event.pressed or event.echo:
+	if not _ready_for_input or _save_code.has_focus() or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.keycode:
 		KEY_W, KEY_UP: _walk_one(Vector2i(0, -1))

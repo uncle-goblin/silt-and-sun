@@ -26,4 +26,14 @@ The file-free v1 codec accepts browser imports and emits the same JSON fields. I
 
 Click a floor tile or walk with WASD/arrows. Pick Amber reliquary, then **Approach selected** and **Inspect selected**. Use the doorway picker to approach and enter Jade Gallery. Rotate the inspection view with Q/E or the view buttons (the map stays north-up); read the Jade rubbing, approach the linked seal, and copy both recorded sequences into the mark inputs. Open and enter the vault, then approach and inspect the Sunstone. The journal confirms the main ending independently of the optional treasure. Buttons remain an alternative when the keyboard focus is in a menu.
 
-No scene artwork, sprite occlusion, permanent storage, or browser changes. The save codec remains tested only by browser reference and authored native fixtures; the greybox does not expose slot saving.
+No scene artwork, sprite occlusion, permanent storage, or browser changes.
+
+### Portable saves
+
+Open **Portable save tools**. **Export current** puts v1 JSON in the box for you to copy and keep. Paste a v1 browser/native save and choose **Import pasted save**. Invalid saves leave your room, view, progress, and pasted text untouched. Successful imports reset only transient seal-form inputs. The greybox has no disk slots or autosave.
+
+Future native scene check (authored, not run):
+
+```sh
+godot --headless --path godot_port --script res://tests/portable_save_runner.gd
+```

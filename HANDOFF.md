@@ -54,3 +54,7 @@ Ported the file-free v1 codec with bounded input, canonical visit keys, portal/p
 ## Godot Sunstone greybox candidate
 
 The separate Godot project now has a main scene with a north-up interactive board, routes and doorway controls, camera-angle inspection, main and optional puzzle interactions, a six-mark seal form, an objective journal, and a Sunstone ending. UI calls the existing native rule code; browser files and save behavior are unchanged. This is source-only: actual Godot import, both headless runners and a full graphical playthrough remain pending. No sprite occlusion or native save UI. Verify all three before final graphics.
+
+## Godot portable save controls
+
+Connected the greybox to the existing v1 codec with explicit copy/paste import/export. Failed imports leave the live expedition, inspection angle, and paste box intact. Successful imports restore the canonical state and clear only transient seal form fields. No file writes, slot storage, autosave, browser changes or engine run. Added a scene-level test using the real UI signals and two browser golden imports plus a failed load. The native acceptance gate now includes that check.

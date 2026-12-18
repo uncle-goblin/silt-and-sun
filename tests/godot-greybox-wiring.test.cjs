@@ -20,3 +20,13 @@ test('greybox wires the native navigation and puzzle domain, not separate progre
   assert.doesNotMatch(script,/_state\.(?:collected|opened)\s*=/);
   assert.match(script,/Expedition complete: you recovered the Sunstone/);
 });
+
+test('portable save UI only commits a decoded replacement and never writes manual paste to disk',()=>{
+  const script=text('sunstone_greybox.gd');
+  const imported=script.slice(script.indexOf('func _import_portable'),script.indexOf('func _reset_marks'));
+  const exported=script.slice(script.indexOf('func _export_portable'),script.indexOf('func _import_portable'));
+  assert.match(imported,/_save\.decode\(_save_code\.text\)[\s\S]*?if not decoded\.ok:[\s\S]*?return[\s\S]*?_state = decoded\.state[\s\S]*?_view = decoded\.angle/);
+  assert.match(exported,/_save\.encode\(_state, _view\)[\s\S]*?if not encoded\.ok:[\s\S]*?return[\s\S]*?_save_code\.text = str\(encoded\.data\)/);
+  assert.doesNotMatch(script,/FileAccess\.open|store_string|user:\/\//);
+  assert.match(text('tests/portable_save_runner.gd'),/MAIN_SCENE\.instantiate\(\)/);
+});
