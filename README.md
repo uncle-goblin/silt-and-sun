@@ -12,3 +12,5 @@ Movement interpolates between legal tiles in both draw modes. One extra directio
 
 
 Optional challenge — select the Amber Court pillar. Follow the journal clues using the rotation slider or Q/E and inspect each alignment. Lit arcs show progress. The brooch survives saves and has no effect on the vault seal.
+
+Expedition 11: finish the scarab puzzle to reveal a shortcut between Amber Court and Jade Gallery. The vault still requires both rubbings and the linked seal.
