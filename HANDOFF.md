@@ -82,3 +82,7 @@ Added a separate one-slot manual checkpoint using the v1 codec and `user://`. Co
 ## Godot 16:9 title-safe feedback
 
 Switched the greybox to a 1280 × 720 design canvas with 64 px side and 36 px top/bottom margins. The controller status/action strip is outside scrolling, with modes for exploration, seal editing and journal/checkpoint confirmation. Opening the pad journal swaps the central view while retaining the same actions and save behavior. Static layout/wiring checked; authored a fixed 720p scene fixture to verify safe bounds, scroll independence, and journal transitions. No Godot/physical TV runtime, browser/Site, deployment or input mapping changes.
+
+## Native Sunstone expedition ending and replay
+
+Added a clear goal on the existing direct-start board and a persistent finish prompt when the Sunstone is recovered. Menu opens the completed journal, with optional treasure counts and a confirmation-gated replay. LB/A replays, B/Menu cancels, and mouse can use Replay expedition on the board. No new startup scene, gameplay rule, save schema, local write, art palette, browser change or deployment. Extended the controller-only scene fixture from spawn to ending, replay cancel and fresh start. All ten wiring check groups passed against pinned source and tracked atlas headers using a V8 assertion/filesystem shim. Engine and physical-controller acceptance for this increment remain pending.

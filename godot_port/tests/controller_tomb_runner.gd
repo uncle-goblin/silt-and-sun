@@ -16,9 +16,11 @@ func _run() -> void:
 	root.add_child(game)
 	var pad: Label = game.find_child("TombGamepadHint", true, false) as Label
 	var status: Label = game.find_child("TombStatus", true, false) as Label
+	var results: Label = game.find_child("TombResultsTitle", true, false) as Label
+	var back: Button = game.find_child("TombCloseJournal", true, false) as Button
 	_export_button = game.find_child("PortableSaveExport", true, false) as Button
 	_code = game.find_child("PortableSaveCode", true, false) as TextEdit
-	if not pad or not status or not _export_button or not _code:
+	if not pad or not status or not results or not back or not _export_button or not _code:
 		push_error("Controller tomb scene controls are missing")
 		quit(1)
 		return
@@ -56,6 +58,25 @@ func _run() -> void:
 	_press(JOY_BUTTON_A, 2)
 	_expect(_record().state.collected and status.text.contains("Expedition complete"),
 		"pad-only route reaches the Sunstone ending")
+	_expect(pad.text.contains("results and replay"), "completion shows how to read results or replay")
+	var completed: Dictionary = _record()
+	_press(JOY_BUTTON_START)
+	_expect(results.text == "Expedition complete" and results.is_visible_in_tree() and pad.text.contains("LB: replay"),
+		"Menu opens the completed expedition results")
+	_press(JOY_BUTTON_LEFT_SHOULDER)
+	_expect(pad.text.contains("A: confirm") and _record() == completed, "replay is confirmation-gated")
+	_press(JOY_BUTTON_B)
+	_expect(results.is_visible_in_tree() and _record() == completed, "canceling replay keeps the completed expedition")
+	back.pressed.emit()
+	_expect(not results.is_visible_in_tree() and _record() == completed, "results Back button returns to optional exploration")
+	_press(JOY_BUTTON_START)
+	_press(JOY_BUTTON_LEFT_SHOULDER)
+	_press(JOY_BUTTON_A)
+	var replayed: Dictionary = _record()
+	_expect(replayed.state.room == "court" and replayed.state.player.x == 0 and replayed.state.player.y == 4
+		and not replayed.state.collected and not replayed.state.opened and not replayed.state.rubbings.amber
+		and not replayed.state.rubbings.jade and replayed.angle == 0 and not results.is_visible_in_tree(),
+		"confirmed replay starts a fresh expedition and closes the results")
 	print("Controller tomb checks: %d failures" % failures)
 	quit(1 if failures else 0)
 

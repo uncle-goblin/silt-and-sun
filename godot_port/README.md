@@ -73,3 +73,7 @@ Future isolated fixture check (authored, not run): `godot --headless --path godo
 The Godot project uses a 1280 × 720 design canvas with title-safe margins. Important status, active controller instructions, seal entry, and checkpoint confirmation live in a pinned strip outside the gameplay scroll. The controller journal temporarily replaces the board instead of pushing prompts out of reach. Existing mouse/keyboard controls remain in the scrollable play panel. This is a source layout, not measured physical TV readability.
 
 Future fixture check (authored, not run): `godot --headless --path godot_port --script res://tests/tv_layout_runner.gd`.
+
+### Finish and replay
+
+The tomb opens directly in Amber Court, with the expedition goal above the map. Recovering the Sunstone completes the expedition without ending exploration: optional treasures remain available. Press **Menu** to see the result and the treasure count, then **LB**, followed by **A**, to replay. **B** or **Menu** cancels replay and keeps the current expedition. Mouse players can choose **Replay expedition…** on the board and confirm in the results panel, or cancel and choose **Back to expedition**. The new run resets the live expedition only, not the saved offline checkpoint, backup, or exported codes. The controller tomb fixture now checks result, cancel, and confirmed replay on the existing main scene. This source checkpoint has not run in Godot.

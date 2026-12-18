@@ -122,3 +122,18 @@ test('720p safe frame pins action and status below the scrollable play area',()=
   assert.match(script,/_pinned_status\.text = [^\n]*_checkpoint_status\.text/);
   assert.match(text('tests/tv_layout_runner.gd'),/SAFE\.encloses\(strip\.get_global_rect\(\)\)/);
 });
+
+test('native completion preserves exploration and confirms replay without a checkpoint write',()=>{
+  const script=text('sunstone_greybox.gd');
+  const replay=script.slice(script.indexOf('func _request_replay'),script.indexOf('func _reset_marks'));
+  assert.match(replay,/not _state\.collected[\s\S]*?_replay_pending = true/);
+  assert.match(replay,/if _replay_pending and _state\.collected:\s*_reset\(\)/);
+  assert.doesNotMatch(replay,/_checkpoint\.write_checkpoint|_state\s*=/);
+  const input=script.slice(script.indexOf('func _input(event'),script.indexOf('func _unhandled_key_input'));
+  assert.match(input,/if _replay_pending:[\s\S]*?_confirm_replay\(\)[\s\S]*?_cancel_replay\(\)[\s\S]*?return/);
+  assert.match(input,/_pad_journal[\s\S]*?tomb_view_left[\s\S]*?_request_replay\(\)/);
+  assert.match(script,/Sunstone recovered · Menu: results and replay/);
+  const harness=text('tests/controller_tomb_runner.gd');
+  assert.match(harness,/canceling replay keeps the completed expedition/);
+  assert.match(harness,/confirmed replay starts a fresh expedition/);
+});

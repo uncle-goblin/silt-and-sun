@@ -56,6 +56,12 @@ var _pinned_status: Label
 var _play_scroll: ScrollContainer
 var _pad_journal_panel: PanelContainer
 var _pad_journal_text: Label
+var _pad_journal_title: Label
+var _replay_button: Button
+var _journal_back_button: Button
+var _replay_confirm_row: HBoxContainer
+var _restart_button: Button
+var _replay_pending: bool = false
 var _pad_slot: int = -1
 var _pad_journal: bool = false
 var _prop_ids: Array[String] = []
@@ -135,7 +141,8 @@ func _build_interface() -> void:
 	var board_column: VBoxContainer = VBoxContainer.new()
 	board_column.custom_minimum_size.x = 485.0
 	columns.add_child(board_column)
-	_label(board_column, "Silt & Sun: Sunstone Vault", 27)
+	_label(board_column, "Silt & Sun · The Sunstone Expedition", 27)
+	_label(board_column, "Record two rubbings, open the linked seal, and recover the Sunstone.", 17)
 	_header = _label(board_column, "", 21)
 	_label(board_column, "North-up map. Click a floor tile to move, or an object to approach it.")
 	var board: GridContainer = GridContainer.new()
@@ -157,7 +164,7 @@ func _build_interface() -> void:
 	turn_left.name = "TombRotateLeft"
 	var turn_right: Button = _button(view_row, "Rotate right (E)", _turn.bind(ROTATION_STEP))
 	turn_right.name = "TombRotateRight"
-	_button(view_row, "Restart expedition", _reset)
+	_restart_button = _button(view_row, "Restart expedition", _restart_or_replay)
 
 	var orientation: HBoxContainer = HBoxContainer.new()
 	board_column.add_child(orientation)
@@ -275,10 +282,20 @@ func _build_tv_panels(frame: VBoxContainer) -> void:
 	var content: VBoxContainer = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 12)
 	_pad_journal_panel.add_child(content)
-	_label(content, "Field journal", 30)
+	_pad_journal_title = _label(content, "Field journal", 30)
+	_pad_journal_title.name = "TombResultsTitle"
 	_pad_journal_text = _label(content, "", 23)
 	_pad_journal_text.name = "TombPinnedJournalText"
 	_label(content, "Your room, view and current puzzle stay unchanged while you read.", 18)
+	_replay_button = _button(content, "Replay expedition…", _request_replay)
+	_replay_button.name = "TombRequestReplay"
+	_journal_back_button = _button(content, "Back to expedition", _close_journal)
+	_journal_back_button.name = "TombCloseJournal"
+	_replay_confirm_row = HBoxContainer.new()
+	_replay_confirm_row.name = "TombReplayConfirmation"
+	content.add_child(_replay_confirm_row)
+	_button(_replay_confirm_row, "Start new expedition", _confirm_replay)
+	_button(_replay_confirm_row, "Keep this expedition", _cancel_replay)
 
 	var strip: PanelContainer = PanelContainer.new()
 	strip.name = "TombControllerStrip"
@@ -332,6 +349,7 @@ func _import_portable() -> void:
 
 
 func _install_loaded(decoded: Dictionary) -> void:
+	_replay_pending = false
 	_state = decoded.state
 	_view = decoded.angle
 	_pad_slot = -1
@@ -380,6 +398,39 @@ func _confirm_checkpoint() -> void:
 	_sync_pad_hint()
 
 
+func _close_journal() -> void:
+	if not _checkpoint_action.is_empty():
+		_cancel_checkpoint()
+	_replay_pending = false
+	_pad_journal = false
+	_sync_pad_hint()
+
+
+func _restart_or_replay() -> void:
+	if _state.collected:
+		_request_replay()
+	else:
+		_reset()
+
+
+func _request_replay() -> void:
+	if not _state.collected or not _checkpoint_action.is_empty():
+		return
+	_pad_journal = true
+	_replay_pending = true
+	_sync_pad_hint()
+
+
+func _cancel_replay() -> void:
+	_replay_pending = false
+	_sync_pad_hint()
+
+
+func _confirm_replay() -> void:
+	if _replay_pending and _state.collected:
+		_reset()
+
+
 func _reset_marks() -> void:
 	for sequence: Array in _mark_controls.values():
 		for choice: OptionButton in sequence:
@@ -387,6 +438,8 @@ func _reset_marks() -> void:
 
 
 func _reset() -> void:
+	_replay_pending = false
+	_play_scroll.scroll_vertical = 0
 	_state = _navigation.reset()
 	_view = 0.0
 	_pad_slot = -1
@@ -656,6 +709,7 @@ func _refresh() -> void:
 	_ensure_room_palette(str(_state.room))
 	var progress: Dictionary = _puzzles.progress(_state)
 	_header.text = str(ROOM_NAMES[_state.room])
+	_restart_button.text = "Replay expedition…" if progress.mainComplete else "Restart expedition"
 	_sync_view_controls()
 	var notes: Array[String] = [
 		"Chambers %d / 3 · Treasures %d / 4" % [progress.roomsVisited, progress.treasuresRecovered]
@@ -776,12 +830,23 @@ func _sync_pad_hint() -> void:
 		_pad_choice(index).modulate = Color("#ffda87") if _pad_slot == index else Color.WHITE
 	_play_scroll.visible = not _pad_journal
 	_pad_journal_panel.visible = _pad_journal
+	var complete: bool = bool(_state.collected)
+	_pad_journal_title.text = "Expedition complete" if complete else "Field journal"
+	_replay_button.visible = complete and not _replay_pending and _checkpoint_action.is_empty()
+	_journal_back_button.visible = not _replay_pending
+	_replay_confirm_row.visible = _replay_pending
 	if _pad_journal:
-		var commands: String = ("A: confirm · B: cancel" if not _checkpoint_action.is_empty()
-			else "X: save · Y: resume · Menu/B: return to movement")
 		_pad_journal_text.text = _journal.text
-		_pinned_status.text = "Field journal · Offline checkpoint" if _checkpoint_status.text.is_empty() else _checkpoint_status.text
-		_pad_hint.text = "Journal · " + commands
+		if _replay_pending:
+			_pinned_status.text = "Start another expedition? Your offline checkpoint and exported codes won't change."
+			_pad_hint.text = "Replay · A: confirm · B/Menu: keep this expedition"
+		else:
+			var commands: String = ("A: confirm · B: cancel" if not _checkpoint_action.is_empty()
+				else "X: save · Y: resume · Menu/B: return to movement")
+			if complete and _checkpoint_action.is_empty():
+				commands += " · LB: replay"
+			_pinned_status.text = "Field journal · Offline checkpoint" if _checkpoint_status.text.is_empty() else _checkpoint_status.text
+			_pad_hint.text = "Journal · " + commands
 	elif _pad_slot >= 0:
 		_pinned_status.text = _status.text
 		var choice: OptionButton = _pad_choice(_pad_slot)
@@ -792,6 +857,8 @@ func _sync_pad_hint() -> void:
 	else:
 		_pinned_status.text = _status.text
 		_pad_hint.text = "Controller: D-pad moves · A approaches/inspects · X selects object\nY selects doorway · B approaches/enters · LB/RB turn · Menu reads journal"
+		if complete:
+			_pad_hint.text = "Sunstone recovered · Menu: results and replay\nD-pad moves · A inspects · X selects object · Y/B: doorways · LB/RB turn"
 
 
 func _pad_next(picker: OptionButton, count: int) -> void:
@@ -855,6 +922,12 @@ func _input(event: InputEvent) -> void:
 	if not mapped:
 		return
 	get_viewport().set_input_as_handled()
+	if _replay_pending:
+		if event.is_action_pressed("tomb_accept"):
+			_confirm_replay()
+		elif event.is_action_pressed("tomb_door") or event.is_action_pressed("tomb_journal"):
+			_cancel_replay()
+		return
 	if event.is_action_pressed("tomb_journal"):
 		if _pad_journal and not _checkpoint_action.is_empty():
 			_cancel_checkpoint()
@@ -874,6 +947,8 @@ func _input(event: InputEvent) -> void:
 			_request_checkpoint("load")
 		elif event.is_action_pressed("tomb_accept"):
 			_confirm_checkpoint()
+		elif event.is_action_pressed("tomb_view_left") and _state.collected:
+			_request_replay()
 		return
 	if _pad_slot >= 0:
 		_pad_edit(event as InputEventJoypadButton)
@@ -902,7 +977,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not _ready_for_input or _save_code.has_focus() or not event is InputEventKey or not event.pressed or event.echo:
+	if not _ready_for_input or _pad_journal or _save_code.has_focus() or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.keycode:
 		KEY_W, KEY_UP: _walk_one(Vector2i(0, -1))
