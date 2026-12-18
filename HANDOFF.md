@@ -22,3 +22,7 @@ Completing the scarab reveals reciprocal east/west passages between court and ga
 ## Checkpoint 06 · Expedition 12
 
 The prior consistency check falsely flagged the old reward text because it was a prefix of the replacement. Discovery now explicitly directs players to the east wall and map; map tile accessible labels name their destination. Added journal regression fixture. Static replacement checks only; runtime and browser tests deferred. Next: improve optional treasure inventory and journal organization.
+
+## Expedition 13
+
+Journal separates progression clues from four individually tracked treasures. Inventory is derived from existing flags, requiring no save migration. Regression fixture added; runtime deferred. Next: completion summary and exploration goals.
