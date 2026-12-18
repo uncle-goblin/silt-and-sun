@@ -15,3 +15,5 @@ Use the browser rules as the reference for the first Godot greybox. Reuse the tw
 Each scenario starts from reset. `step` targets one tile; `route` checks reachability without moving; `walk` applies all returned steps; `enter` and `inspect` verify stable outcome codes; `submit` verifies unchanged/advanced state; `roundtrip` encodes and decodes a v1 save and checks exact state preservation plus normalized angle. `expect` is a subset to compare after the command. A rejection must not mutate live state or visits.
 
 Run the browser reference harness after assembly: `node --test tests/godot-port.test.cjs`. Next implement scene-independent GDScript command handling and run the same traces headlessly before creating final Godot graphics. Passing this reference harness is not Godot runtime approval.
+
+The movement slice now exists in [godot_port](../godot_port/README.md), with an authored headless runner. Native execution is still pending; the full JSON traces still require the puzzle and save commands.

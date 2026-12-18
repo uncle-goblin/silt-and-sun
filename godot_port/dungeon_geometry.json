@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "step": 48,
+  "limit": 4,
+  "reach": 103,
+  "padding": 10,
+  "rooms": {
+    "court": {
+      "props": [
+        [
+          "amber",
+          -2,
+          0,
+          55
+        ],
+        [
+          "pillar",
+          0,
+          2,
+          38
+        ]
+      ],
+      "doors": [
+        [
+          "to-gallery",
+          0,
+          -4,
+          "gallery",
+          0,
+          4,
+          false
+        ]
+      ],
+      "shortcuts": [
+        [
+          "secret-gallery",
+          4,
+          0,
+          "gallery",
+          -4,
+          0,
+          false
+        ]
+      ]
+    },
+    "gallery": {
+      "props": [
+        [
+          "jade",
+          2,
+          0,
+          55
+        ],
+        [
+          "seal",
+          0,
+          -3,
+          61
+        ],
+        [
+          "keepsake",
+          -3,
+          3,
+          0
+        ]
+      ],
+      "doors": [
+        [
+          "to-court",
+          0,
+          4,
+          "court",
+          0,
+          -4,
+          false
+        ],
+        [
+          "to-vault",
+          0,
+          -4,
+          "vault",
+          0,
+          4,
+          true
+        ]
+      ],
+      "shortcuts": [
+        [
+          "secret-court",
+          -4,
+          0,
+          "court",
+          4,
+          0,
+          false
+        ]
+      ]
+    },
+    "vault": {
+      "props": [
+        [
+          "treasure",
+          0,
+          -2,
+          0
+        ],
+        [
+          "pillar",
+          2,
+          1,
+          38
+        ],
+        [
+          "keepsake",
+          -3,
+          -2,
+          0
+        ]
+      ],
+      "doors": [
+        [
+          "to-gallery",
+          0,
+          4,
+          "gallery",
+          0,
+          -4,
+          false
+        ]
+      ],
+      "shortcuts": []
+    }
+  }
+}

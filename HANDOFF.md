@@ -38,3 +38,7 @@ Verification: local Node executed five new progress fixtures and five existing i
 ## Godot port parity v1
 
 Frozen two engine-neutral scenario traces covering an ordinary three-room Sunstone clear and a scarab/shortcut/keepsake route. The current assembled browser rules passed both traces locally in Node (37 commands including movement, invalid inputs, repeat interactions, and v1 save round trips). Real atlas metadata was used with a clear line-of-sight adapter; browser appearance, native rendering and Godot execution remain unverified. See [the parity contract](docs/GODOT_PORT.md). Next: implement separate scene-independent GDScript rules, feed them the same scenario JSON, then wire a greybox scene.
+
+## Godot navigation foundation
+
+Added a standalone Godot 4 rules project for movement, deterministic routes, collision, room transfers, and inspection guards, with no scenes or graphical dependencies. Two local Node reference checks passed: the exported geometry matches the browser engine and browser movement/door/guard behavior matches the authored Godot harness expectations. The GDScript and its 20 assertions were not executed. Next port actual puzzle effects and v1 saves, then run the complete shared scenarios and build a greybox.
