@@ -116,3 +116,9 @@ directory with no sibling `assets` folder: record the amber rubbing, check that 
 relief appears and rotates, and exercise Room 1 through the debrief and replay. The
 source launcher still defaults to reading the repository's sibling `assets` folder.
 No standalone export was built or verified for this change.
+
+### Stage a private Web Compatibility test (opt-in)
+
+`python3 tools/stage_godot_export.py --web-preset` adds the **Silt Web Compatibility** preset to the new staging directory only. It targets an ordinary single-threaded Godot Web build and keeps the geometry and atlas JSON in the game pack. It does not overwrite the original offline browser game, publish a site, or build or install an Xbox app.
+
+When matching Godot export templates are available and a run is authorized, point Godot at the printed staging path and use the preset to export into a separate, empty output folder. Keep `index.html`, the generated JavaScript, WebAssembly, pack, and any companion files together. Use a local supported origin, not `file://`, to check HTML boot, controller input, the rock-art viewer, and checkpoint persistence before trying an Xbox wrapper. See [Godot's Web export guide](https://docs.godotengine.org/en/4.8/tutorials/export/exporting_for_web.html). This preset does not establish console support.

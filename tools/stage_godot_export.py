@@ -10,6 +10,25 @@ from pathlib import Path
 
 ATLAS_NAMES = ("companion", "keepsake", "pillar", "relic", "seal", "treasure")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+WEB_PRESET = """[preset.0]
+
+name="Silt Web Compatibility"
+platform="Web"
+runnable=true
+export_filter="all_resources"
+include_filter="*.json"
+exclude_filter="tests/*"
+export_path=""
+
+[preset.0.options]
+
+variant/extensions_support=false
+variant/thread_support=false
+html/focus_canvas_on_start=true
+progressive_web_app/enabled=false
+progressive_web_app/ensure_cross_origin_isolation_headers=false
+"""
+
 
 def check_file(path):
     if path.is_symlink() or not path.is_file():
@@ -38,7 +57,7 @@ def atlas_files(asset_root):
         result.extend((png, meta))
     return result
 
-def stage_export(repo, parent):
+def stage_export(repo, parent, *, web_preset=False):
     repo, parent = repo.resolve(strict=True), parent.resolve(strict=True)
     if not parent.is_dir() or parent == repo or repo in parent.parents:
         raise ValueError("Choose an existing staging parent outside the repository.")
@@ -66,6 +85,8 @@ def stage_export(repo, parent):
         (stage / "tomb_assets").mkdir()
         for f in art:
             shutil.copyfile(f, stage / "tomb_assets" / f.name)
+        if web_preset:
+            (stage / "export_presets.cfg").write_text(WEB_PRESET, encoding="utf-8")
     except Exception:
         shutil.rmtree(stage)
         raise
@@ -75,9 +96,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--output-parent", type=Path, default=Path(tempfile.gettempdir()))
+    parser.add_argument("--web-preset", action="store_true",
+                        help="stage an explicit single-threaded Web Compatibility preset without exporting")
     args = parser.parse_args()
     try:
-        print(stage_export(args.repo, args.output_parent))
+        print(stage_export(args.repo, args.output_parent, web_preset=args.web_preset))
     except (OSError, ValueError) as error:
         parser.exit(2, f"Cannot stage export: {error}\n")
 
