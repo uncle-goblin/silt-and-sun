@@ -42,3 +42,7 @@ Frozen two engine-neutral scenario traces covering an ordinary three-room Sunsto
 ## Godot navigation foundation
 
 Added a standalone Godot 4 rules project for movement, deterministic routes, collision, room transfers, and inspection guards, with no scenes or graphical dependencies. Two local Node reference checks passed: the exported geometry matches the browser engine and browser movement/door/guard behavior matches the authored Godot harness expectations. The GDScript and its 20 assertions were not executed. Next port actual puzzle effects and v1 saves, then run the complete shared scenarios and build a greybox.
+
+## Godot puzzle commands
+
+Added scene-independent GDScript effects for both rubbings, three scarab marks, seal validation, both keepsakes and the Sunstone ending, with copy-on-write state and an explicit renderer-provided occlusion boundary. Added a native runner that reads the shared scenario JSON and is authored to exercise 34 of 37 commands; it explicitly skips the three v1 codec round trips instead of simulating them. Compared effect order, result codes and angle constants against the browser rules and atlas metadata. The unchanged browser reference previously passed both traces; GDScript and the new runner were not executed. Next: implement strict v1 codec, then native fixture execution and Greybox integration.

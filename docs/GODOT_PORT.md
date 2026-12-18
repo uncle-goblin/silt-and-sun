@@ -17,3 +17,5 @@ Each scenario starts from reset. `step` targets one tile; `route` checks reachab
 Run the browser reference harness after assembly: `node --test tests/godot-port.test.cjs`. Next implement scene-independent GDScript command handling and run the same traces headlessly before creating final Godot graphics. Passing this reference harness is not Godot runtime approval.
 
 The movement slice now exists in [godot_port](../godot_port/README.md), with an authored headless runner. Native execution is still pending; the full JSON traces still require the puzzle and save commands.
+
+The [Godot rules project](../godot_port/README.md) now has deterministic puzzle commands and a second runner consuming the same fixture. It omits only save round trips. Full visual occlusion, native codec and actual Godot runtime execution remain pending.

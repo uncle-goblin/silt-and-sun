@@ -13,4 +13,11 @@ Future local Godot runtime check (not run in this checkpoint):
 godot --headless --path godot_port --script res://tests/navigation_runner.gd
 ```
 
-Still to port: rubbing orientation and occlusion query, scarab/seal commands, treasure awards and summary, save validation/encoding, and complete execution of the shared 37-command JSON scenarios. Connect a greybox scene only after the command rules pass.
+The puzzle rules now implement view-dependent rubbings, the optional scarab, linked seal, Sunstone and keepsake award commands, and a fixture-facing progress snapshot. Occlusion is a caller-supplied boolean; actual renderer integration remains outstanding.
+
+Future runtime check of the 34 supported commands in the canonical fixture (three save round trips are explicitly deferred):
+```sh
+godot --headless --path godot_port --script res://tests/puzzle_trace_runner.gd
+```
+
+Still to port: v1 save validation and encoding/decoding, renderer occlusion query, and the playable greybox. Neither native runner has been executed.
