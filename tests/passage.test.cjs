@@ -30,3 +30,9 @@ test('shortcut discovery, reciprocal traversal and seal isolation',()=>{
  assert.equal(result.state.player.x,4);
  assert.throws(()=>D.validate({...s,secrets:{...s.secrets,dial:2}}));
 });
+
+test('discovery journal directs the player to the passage',()=>{
+ let s=D.reset();for(const angle of [0,90,270])s=look(s,angle);
+ assert.ok(A.journal(s).some(j=>j.done&&j.detail.includes('east wall passage')&&j.detail.includes('map')));
+ assert.equal(D.current(s).doors.find(d=>d.id==='secret-gallery').name,'Hidden passage to Jade gallery');
+});
