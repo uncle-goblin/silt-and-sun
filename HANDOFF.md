@@ -14,3 +14,7 @@ Motion and walking modules are inserted by tools/assemble.py after the P07 and P
 The Amber Court pillar now offers a three-view optional scarab brooch. The assembler inserts src/dial.js into the dungeon factory. Both renderers use the same inspection path and reach check. Rotation alone leaves state unchanged. The v1 codec omits secrets.dial at zero and accepts integer progress through three. Older builds can discard the new field on resave. P06 and P07 remain historical. The selected pillar shows three progress arcs, with journal text as the accessible equivalent.
 
 Static checks only. tests/dial.test.cjs targets the assembled rules. Fixtures, browser acceptance and visual checks of arc visibility remain pending. Next add a hidden passage linking the court and gallery after discovery, preserving normal door and seal requirements.
+
+## Checkpoint 05 · Expedition 11
+
+Completing the scarab reveals reciprocal east/west passages between court and gallery. Door controls, map, wall gaps and transitions use the dynamic room definition. Save validation accepts either legitimate gallery entrance; vault requirements are unchanged. Static anchor checks completed; passage fixtures and browser acceptance pending. Next: improve doorway discovery feedback and accessibility.
