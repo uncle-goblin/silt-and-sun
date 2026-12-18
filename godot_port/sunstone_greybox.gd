@@ -5,6 +5,7 @@ const Navigation = preload("res://dungeon_navigation.gd")
 const Puzzles = preload("res://dungeon_puzzles.gd")
 const Save = preload("res://dungeon_save.gd")
 const Compass = preload("res://view_compass.gd")
+const ArtPreview = preload("res://relic_art_preview.gd")
 const ROOM_NAMES: Dictionary = {"court": "Amber Court", "gallery": "Jade Gallery", "vault": "Sunstone Vault"}
 const PROP_NAMES: Dictionary = {
 	"amber": "Amber reliquary", "jade": "Jade vessel", "seal": "Linked seal",
@@ -29,6 +30,8 @@ var _view_heading: Label
 var _board_buttons: Dictionary = {}
 var _prop_tiles: Dictionary = {}
 var _target_hint: Label
+var _art_preview: ArtPreview
+var _art_notice: Label
 var _prop_ids: Array[String] = []
 var _door_ids: Array[String] = []
 var _mark_controls: Dictionary = {}
@@ -165,6 +168,16 @@ func _build_interface() -> void:
 	_approach_button = _button(object_row, "Approach selected", _approach_prop)
 	_inspect_button = _button(object_row, "Inspect selected (Space)", _inspect_prop)
 	_inspect_button.name = "TombInspect"
+	var art_row: HBoxContainer = HBoxContainer.new()
+	side.add_child(art_row)
+	_art_preview = ArtPreview.new()
+	_art_preview.name = "TombArtPreview"
+	var source_root: String = ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
+	_art_preview.set_asset_root(source_root.path_join("assets"))
+	art_row.add_child(_art_preview)
+	_art_notice = _label(art_row, "", 14)
+	_art_notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_art_notice.name = "TombArtNotice"
 
 	_seal_panel = VBoxContainer.new()
 	_label(_seal_panel, "Linked seal: copy each rubbing's three marks", 18)
@@ -499,6 +512,7 @@ func _refresh() -> void:
 	_sync_picker(_prop_picker, _prop_ids, props, prop_names)
 	_prop_ids = props
 	var selected_prop: String = _selected_prop()
+	_sync_art(selected_prop)
 	_approach_button.disabled = selected_prop.is_empty()
 	_inspect_button.disabled = selected_prop.is_empty()
 	if selected_prop.is_empty():
@@ -522,6 +536,24 @@ func _refresh() -> void:
 		cell.tooltip_text = "Approach %s%s" % [PROP_NAMES[id], " (selected)" if selected else ""] if not id.is_empty() else (
 			"Tile %d, %d%s" % [tile.x, tile.y, " · " + label if not label.is_empty() else ""]
 		)
+
+
+func _sync_art(selected_prop: String) -> void:
+	# Reliefs remain hidden until the domain has recorded the rubbing. Preview art
+	# may never substitute for proximity, view-angle checks, or inspection.
+	var revealed: bool = true
+	if selected_prop == "amber" or selected_prop == "jade":
+		revealed = bool(_state.rubbings[selected_prop])
+	_art_preview.show_prop(selected_prop, str(_state.room), _view, revealed)
+	var art: Dictionary = _art_preview.preview_state()
+	var caption: String = ""
+	match art.status:
+		"ready": caption = "%s\nSource art · %d atlas layers" % [PROP_NAMES[selected_prop], art.layers]
+		"hidden": caption = "Read the carving to reveal its artwork."
+		"missing": caption = "Source atlas unavailable. You can still inspect the object."
+		_: caption = "Select an object to preview its source artwork."
+	if _art_notice.text != caption:
+		_art_notice.text = caption
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

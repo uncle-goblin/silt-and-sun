@@ -53,3 +53,24 @@ test('compass reads the view and picker changes only the view angle',()=>{
   assert.doesNotMatch(pick,/_state\s*=/);
   assert.match(text('tests/view_compass_runner.gd'),/MAIN_SCENE\.instantiate\(\)/);
 });
+
+test('selected-object art uses tracked atlases and stays behind the rubbing gate',()=>{
+  const script=text('sunstone_greybox.gd'), artwork=text('relic_art_preview.gd');
+  const sync=script.slice(script.indexOf('func _sync_art'),script.indexOf('func _unhandled_key_input'));
+  assert.match(sync,/revealed = bool\(_state\.rubbings\[selected_prop\]\)/);
+  assert.match(sync,/_art_preview\.show_prop\(selected_prop, str\(_state\.room\), _view, revealed\)/);
+  assert.doesNotMatch(sync,/_state\s*=|_puzzles\./);
+  const map=artwork.slice(artwork.indexOf('const ATLAS'),artwork.indexOf('const BACK'));
+  const names=[...map.matchAll(/"[^"]+": "([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(names.length,6);
+  for(const name of names){
+    const metadata=JSON.parse(text('../assets/'+name+'-atlas.json'));
+    const png=fs.readFileSync(path.join(root,'../assets/'+name+'-atlas.png'));
+    assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),metadata.tileWidth*metadata.columns);
+    assert.equal(png.readUInt32BE(20),metadata.tileHeight*metadata.rows);
+    assert.equal(metadata.order,'bottom-to-top,row-major');
+    assert.ok(metadata.layers>0 && metadata.layers<=metadata.rows*metadata.columns);
+  }
+  assert.match(text('tests/relic_art_runner.gd'),/MAIN_SCENE\.instantiate\(\)/);
+});

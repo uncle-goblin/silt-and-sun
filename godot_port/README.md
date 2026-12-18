@@ -49,3 +49,9 @@ Future headless scene check (authored, not run): `godot --headless --path godot_
 The greybox labels the active inspection direction and exact view angle separately from the north-up movement map. Use Q/E or choose one of eight named headings. Imports with an in-between angle keep that value until you turn or choose a heading. The compass uses native vector drawing, not a new asset or a substitute for sprite occlusion.
 
 Future headless scene check (authored, not run): `godot --headless --path godot_port --script res://tests/view_compass_runner.gd`.
+
+### Selected-object art preview
+
+The native greybox loads the existing browser sprite atlases directly from the repository’s sibling `assets` folder. The panel stacks slices bottom-to-top, follows inspection angle and uses each atlas’s own pivot, layer rise and foreshortening. The Amber and Jade image stays hidden until its rubbing has been recorded. Keep the repository folder together when opening Godot; if the source atlas is missing, the board and rules remain usable. This is a standalone art preview, not room rendering, visual occlusion or an export asset pipeline.
+
+Future headless scene check (authored, not run): `godot --headless --path godot_port --script res://tests/relic_art_runner.gd`.
