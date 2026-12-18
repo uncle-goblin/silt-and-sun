@@ -24,13 +24,26 @@ func _run() -> void:
 		push_error("Controller tomb scene controls are missing")
 		quit(1)
 		return
+	_axis(JOY_AXIS_LEFT_X, 0.35)
+	_expect(_record().state.player.x == 0, "left stick drift is ignored")
+	_axis(JOY_AXIS_LEFT_X, 0.9)
+	_axis(JOY_AXIS_LEFT_X, 0.95)
+	_expect(_record().state.player.x == 1, "a held stick moves one adjacent tile only")
+	_axis(JOY_AXIS_LEFT_X, 0.0)
+	_axis(JOY_AXIS_LEFT_X, -0.9)
+	_expect(_record().state.player.x == 0, "returning to neutral permits another stick step")
+	_axis(JOY_AXIS_LEFT_X, 0.0)
 	_press(JOY_BUTTON_DPAD_RIGHT)
 	var record: Dictionary = _record()
 	_expect(record.state.player.x == 1, "D-pad chooses one adjacent tile")
 	_press(JOY_BUTTON_START)
 	_press(JOY_BUTTON_DPAD_LEFT)
+	_axis(JOY_AXIS_LEFT_X, -0.85)
 	_expect(_record().state.player.x == 1 and pad.text.contains("Journal"), "journal pauses pad movement")
 	_press(JOY_BUTTON_B)
+	_axis(JOY_AXIS_LEFT_X, -0.9)
+	_expect(_record().state.player.x == 1, "held journal input does not move after closing the journal")
+	_axis(JOY_AXIS_LEFT_X, 0.0)
 	_press(JOY_BUTTON_A, 2)
 	_expect(_record().state.rubbings.amber, "approach and inspect Amber by A")
 	_press(JOY_BUTTON_B, 2)
@@ -91,6 +104,13 @@ func _press(button: JoyButton, count: int = 1) -> void:
 		released.button_index = button
 		released.pressed = false
 		root.push_input(released)
+
+
+func _axis(axis: JoyAxis, amount: float) -> void:
+	var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = amount
+	root.push_input(event)
 
 
 func _record() -> Dictionary:

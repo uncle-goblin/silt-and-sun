@@ -18,6 +18,8 @@ const PROP_MARKS: Dictionary = {
 }
 const MARKS: Array[String] = ["diamond", "peak", "ring"]
 const ROTATION_STEP: float = 45.0
+const STICK_STEP_THRESHOLD: float = 0.65
+const STICK_RESET_THRESHOLD: float = 0.30
 # Presentation only. The board still gets its roles from the existing walk and
 # inspection checks, so a styled tile never makes a hidden prop discoverable.
 const ROOM_TILE_PALETTES: Dictionary = {
@@ -64,6 +66,8 @@ var _restart_button: Button
 var _replay_pending: bool = false
 var _pad_slot: int = -1
 var _pad_journal: bool = false
+var _move_sticks: Dictionary = {}
+var _move_stick_latches: Dictionary = {}
 var _prop_ids: Array[String] = []
 var _door_ids: Array[String] = []
 var _mark_controls: Dictionary = {}
@@ -855,9 +859,9 @@ func _sync_pad_hint() -> void:
 		]
 	else:
 		_pinned_status.text = _status.text
-		_pad_hint.text = "Controller: D-pad moves · A approaches/inspects · X selects object\nY selects doorway · B approaches/enters · LB/RB turn · Menu reads journal"
+		_pad_hint.text = "Controller: D-pad/left stick moves · A approaches/inspects · X selects object\nY selects doorway · B approaches/enters · LB/RB turn · Menu reads journal"
 		if complete:
-			_pad_hint.text = "Sunstone recovered · Menu: results and replay\nD-pad moves · A inspects · X selects object · Y/B: doorways · LB/RB turn"
+			_pad_hint.text = "Sunstone recovered · Menu: results and replay\nD-pad/left stick moves · A inspects · X selects object · Y/B: doorways · LB/RB turn"
 
 
 func _pad_next(picker: OptionButton, count: int) -> void:
@@ -904,10 +908,42 @@ func _pad_edit(event: InputEventJoypadButton) -> void:
 	_sync_pad_hint()
 
 
+func _pad_stick_motion(event: InputEventJoypadMotion) -> void:
+	if event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
+		return
+	# Latch per controller until it returns to neutral. Holding the stick
+	# never walks through multiple puzzle tiles or leaks out of the journal.
+	var axes: Vector2 = _move_sticks.get(event.device, Vector2.ZERO)
+	if event.axis == JOY_AXIS_LEFT_X:
+		axes.x = event.axis_value
+	else:
+		axes.y = event.axis_value
+	_move_sticks[event.device] = axes
+	get_viewport().set_input_as_handled()
+	var magnitude: float = maxf(absf(axes.x), absf(axes.y))
+	if magnitude <= STICK_RESET_THRESHOLD:
+		_move_stick_latches.erase(event.device)
+		return
+	if magnitude < STICK_STEP_THRESHOLD or _move_stick_latches.has(event.device):
+		return
+	_move_stick_latches[event.device] = true
+	if _pad_journal or _pad_slot >= 0 or _replay_pending or _save_code.has_focus():
+		return
+	if absf(axes.x) >= absf(axes.y):
+		_walk_one(Vector2i(1 if axes.x > 0.0 else -1, 0))
+	else:
+		_walk_one(Vector2i(0, 1 if axes.y > 0.0 else -1))
+
+
 func _input(event: InputEvent) -> void:
+	if not _ready_for_input:
+		return
+	if event is InputEventJoypadMotion:
+		_pad_stick_motion(event as InputEventJoypadMotion)
+		return
 	# Only consume the gamepad actions we own. Keyboard and mouse stay on their
 	# original paths, and the controls do not rely on engine-default GUI focus.
-	if not _ready_for_input or not event is InputEventJoypadButton or not event.pressed:
+	if not event is InputEventJoypadButton or not event.pressed:
 		return
 	var mapped: bool = false
 	for action: StringName in [

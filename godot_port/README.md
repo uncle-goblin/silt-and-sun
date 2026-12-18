@@ -58,9 +58,9 @@ Future headless scene check (authored, not run): `godot --headless --path godot_
 
 ### Controller-first play
 
-This project includes explicit, standard Godot Xbox-style button mappings, independent of keyboard/mouse and default GUI focus. **Tap the D-pad** to move. **X** cycles visible objects; **A** approaches, then inspects. **Y** cycles doorways; **B** approaches, then enters. **LB/RB** rotate the inspection view. **Menu** shows the journal; Menu or B returns to play. At the linked seal, with both rubbings recorded, approach and press A to enter marks. Use D-pad left/right to choose a slot and up/down to choose a mark; A submits, B leaves the entry form. Use the same existing rule paths as keyboard/mouse.
+This project includes explicit, standard Godot Xbox-style button mappings, independent of keyboard/mouse and default GUI focus. **Tap the D-pad or tilt the left stick** to move one tile. Let the stick return to center before moving again. The seal still uses the D-pad. **X** cycles visible objects; **A** approaches, then inspects. **Y** cycles doorways; **B** approaches, then enters. **LB/RB** rotate the inspection view. **Menu** shows the journal; Menu or B returns to play. At the linked seal, with both rubbings recorded, approach and press A to enter marks. Use D-pad left/right to choose a slot and up/down to choose a mark; A submits, B leaves the entry form. Use the same existing rule paths as keyboard/mouse.
 
-This is a controller-source checkpoint, not an Xbox export or tested console build. Left-stick movement, held-button repeat, controller-driven save text entry and platform packaging are outside this slice. Authored controller-only scene check (not run): `godot --headless --path godot_port --script res://tests/controller_tomb_runner.gd`.
+This is a controller-source checkpoint, not an Xbox export or tested console build. Held-input repeat, controller-driven save text entry and platform packaging are outside this slice. The analog step and its journal guard are authored in the controller runner and still need a Godot and physical-controller check. Authored controller-only scene check (not run): `godot --headless --path godot_port --script res://tests/controller_tomb_runner.gd`.
 
 ### Offline checkpoint
 
