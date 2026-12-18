@@ -2,10 +2,11 @@ extends SceneTree
 
 const Navigation = preload("res://dungeon_navigation.gd")
 const Puzzles = preload("res://dungeon_puzzles.gd")
+const Save = preload("res://dungeon_save.gd")
 
 var failures: int = 0
 var checked_commands: int = 0
-var deferred_save_roundtrips: int = 0
+var save_roundtrips: int = 0
 
 
 func _initialize() -> void:
@@ -13,7 +14,8 @@ func _initialize() -> void:
 	# Both runtimes consume the one canonical fixture in the browser repository.
 	var parent: String = ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 	var fixture: Variant = _json(parent.path_join("fixtures/godot-port-v1.json"))
-	if not geometry is Dictionary or not fixture is Dictionary:
+	var golden: Variant = _json(parent.path_join("fixtures/godot-saves-v1.json"))
+	if not geometry is Dictionary or not fixture is Dictionary or not golden is Dictionary:
 		push_error("Port geometry or canonical puzzle trace is missing")
 		quit(1)
 		return
@@ -23,13 +25,15 @@ func _initialize() -> void:
 		return
 	var nav = Navigation.new(geometry)
 	var puzzles = Puzzles.new(nav)
+	var codec = Save.new(nav)
 	for scenario: Dictionary in fixture.scenarios:
-		_run(nav, puzzles, scenario)
-	_expect(checked_commands == 34, "34 supported fixture commands exercised")
-	_expect(deferred_save_roundtrips == 3, "3 native save round trips explicitly deferred")
+		_run(nav, puzzles, codec, scenario)
+	_expect(checked_commands == 37, "37 fixture commands exercised")
+	_expect(save_roundtrips == 3, "3 v1 fixture save round trips completed")
+	_check_golden(codec, golden)
 	_check_occlusion(nav, puzzles)
-	print("%d fixture commands checked, %d save round trips deferred, %d failures" % [
-		checked_commands, deferred_save_roundtrips, failures
+	print("%d fixture commands checked, %d save round trips, %d failures" % [
+		checked_commands, save_roundtrips, failures
 	])
 	quit(1 if failures else 0)
 
@@ -42,7 +46,7 @@ func _point(at: Array) -> Vector2i:
 	return Vector2i(int(at[0]), int(at[1]))
 
 
-func _run(nav, puzzles, scenario: Dictionary) -> void:
+func _run(nav, puzzles, codec, scenario: Dictionary) -> void:
 	var state: Dictionary = nav.reset()
 	for index: int in range(scenario.steps.size()):
 		var command: Dictionary = scenario.steps[index]
@@ -73,9 +77,16 @@ func _run(nav, puzzles, scenario: Dictionary) -> void:
 			"submit":
 				state = puzzles.submit(state, {"amber": command.amber, "jade": command.jade})
 			"roundtrip":
-				# Native encoding/validation is a separate checkpoint. Do not simulate it.
-				deferred_save_roundtrips += 1
-				continue
+				var encoded: Dictionary = codec.encode(state, float(command.angle))
+				_expect(encoded.ok, label + " encoded")
+				if encoded.ok:
+					var decoded: Dictionary = codec.decode(encoded.data)
+					_expect(decoded.ok, label + " decoded")
+					if decoded.ok:
+						_expect(decoded.angle == float(command.expectedAngle), label + " normalized angle")
+						_expect(decoded.state == state, label + " state preserved")
+						state = decoded.state
+						save_roundtrips += 1
 			_:
 				_expect(false, label + " unknown command")
 				continue
@@ -93,6 +104,36 @@ func _run(nav, puzzles, scenario: Dictionary) -> void:
 				_expect(actual == int(expected[key]), label + " " + key)
 			else:
 				_expect(actual == expected[key], label + " " + key)
+
+
+func _check_golden(codec, golden: Dictionary) -> void:
+	_expect(int(golden.get("version", 0)) == 1 and golden.captures.size() == 4, "four browser v1 golden saves")
+	for capture: Dictionary in golden.captures:
+		var actual: Dictionary = codec.decode(JSON.stringify(capture.payload))
+		_expect(actual.ok, capture.id + " browser save imports")
+		if actual.ok:
+			var reopened: Dictionary = codec.encode(actual.state, actual.angle)
+			_expect(reopened.ok, capture.id + " native export")
+			if reopened.ok:
+				_expect(JSON.parse_string(reopened.data) == capture.payload, capture.id + " same v1 payload")
+	var base: Dictionary = golden.captures[0].payload
+	var wrong_version: Dictionary = base.duplicate(true)
+	wrong_version.version = 2
+	var fake_finish: Dictionary = base.duplicate(true)
+	fake_finish.state.collected = true
+	var bad_tile: Dictionary = base.duplicate(true)
+	bad_tile.state.visits.court.append("-0,4")
+	var duplicate: Dictionary = base.duplicate(true)
+	duplicate.state.visits.court.append("0,4")
+	var phantom_shortcut: Dictionary = base.duplicate(true)
+	phantom_shortcut.state.visits.gallery.append("-4,0")
+	var invalid_marks: Dictionary = base.duplicate(true)
+	invalid_marks.state.secrets.dial = 4
+	for bad: Dictionary in [wrong_version, fake_finish, bad_tile, duplicate, phantom_shortcut, invalid_marks]:
+		var rejected: Dictionary = codec.decode(JSON.stringify(bad))
+		_expect(not rejected.ok and not rejected.has("state"), "invalid save cannot replace live state")
+	_expect(not codec.decode("{broken").ok, "malformed JSON rejected")
+	_expect(not codec.decode("x".repeat(20001)).ok, "oversized save rejected")
 
 
 func _check_occlusion(nav, puzzles) -> void:

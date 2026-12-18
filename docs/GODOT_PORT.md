@@ -18,4 +18,4 @@ Run the browser reference harness after assembly: `node --test tests/godot-port.
 
 The movement slice now exists in [godot_port](../godot_port/README.md), with an authored headless runner. Native execution is still pending; the full JSON traces still require the puzzle and save commands.
 
-The [Godot rules project](../godot_port/README.md) now has deterministic puzzle commands and a second runner consuming the same fixture. It omits only save round trips. Full visual occlusion, native codec and actual Godot runtime execution remain pending.
+The [Godot rules project](../godot_port/README.md) now has deterministic puzzle commands and a second runner consuming the same fixture. The runner now includes all three v1 save round trips and four golden browser payloads. It is authored but unrun. Full visual occlusion and actual Godot runtime execution remain pending.

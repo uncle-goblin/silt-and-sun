@@ -3,6 +3,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const fixture = require('../fixtures/godot-port-v1.json');
+const golden = require('../fixtures/godot-saves-v1.json');
 const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
 const sandbox = vm.createContext({});
 for (const [,code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
@@ -58,6 +59,9 @@ for (const {id,steps} of fixture.scenarios) test(id,()=>{
         const data=D.encode(state,s.angle), restored=D.decode(data);
         assert.equal(JSON.parse(data).version,fixture.saveVersion,label);
         assert.equal(restored.angle,s.expectedAngle,label);
+        const capture=golden.captures.find(c=>c.id===id+'-'+(state.secrets.dial??0));
+        assert.ok(capture,label+' has a browser golden file');
+        assert.deepEqual(JSON.parse(data),capture.payload,label+' matches the golden payload');
         assert.deepEqual(plain(restored.state),plain(state),label);
         state=restored.state;
         break;
@@ -69,4 +73,21 @@ for (const {id,steps} of fixture.scenarios) test(id,()=>{
     for(const [key,want] of Object.entries(s.expect??{}))
       assert.deepEqual(snapshot(state)[key],want,label+' '+key);
   }
+});
+
+test('fresh golden v1 can be imported and malformed save states reject in browser',()=>{
+  const fresh=golden.captures.find(c=>c.id==='fresh-v1').payload;
+  assert.deepEqual(JSON.parse(D.encode(D.reset(),125)),fresh);
+  assert.deepEqual(plain(D.decode(JSON.stringify(fresh)).state),plain(D.reset()));
+  for(const bad of [
+    data=>{data.version=2;}, data=>{data.state.collected=true;},
+    data=>{data.state.visits.court.push('-0,4');}, data=>{data.state.visits.court.push('0,4');},
+    data=>{data.state.visits.gallery.push('-4,0');}, data=>{data.state.secrets.dial=4;}
+  ]) {
+    const copy=plain(fresh);
+    bad(copy);
+    assert.throws(()=>D.decode(JSON.stringify(copy)));
+  }
+  assert.throws(()=>D.decode('{broken'));
+  assert.throws(()=>D.decode('x'.repeat(20001)));
 });

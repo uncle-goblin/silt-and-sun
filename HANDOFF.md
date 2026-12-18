@@ -46,3 +46,7 @@ Added a standalone Godot 4 rules project for movement, deterministic routes, col
 ## Godot puzzle commands
 
 Added scene-independent GDScript effects for both rubbings, three scarab marks, seal validation, both keepsakes and the Sunstone ending, with copy-on-write state and an explicit renderer-provided occlusion boundary. Added a native runner that reads the shared scenario JSON and is authored to exercise 34 of 37 commands; it explicitly skips the three v1 codec round trips instead of simulating them. Compared effect order, result codes and angle constants against the browser rules and atlas metadata. The unchanged browser reference previously passed both traces; GDScript and the new runner were not executed. Next: implement strict v1 codec, then native fixture execution and Greybox integration.
+
+## Godot browser v1 save parity
+
+Ported the file-free v1 codec with bounded input, canonical visit keys, portal/progression witnesses, independent angle and facing, and fail-closed decoding. The native runner now includes all 37 shared commands, four browser-generated golden saves and malformed/contradictory input checks. The browser reference produced and verified those four payloads; native GDScript execution remains pending. Next gate is local Godot parity, then a scene using the native rules. No native storage, rendering, or browser gameplay changes.

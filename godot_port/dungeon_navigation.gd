@@ -146,6 +146,14 @@ func enter(state: Dictionary, door: String) -> Dictionary:
 	return {"state": state, "result": "unknown-door"}
 
 
+func near(state: Dictionary, prop: String) -> bool:
+	var player: Vector2i = state.player
+	for row: Array in _room(state).props:
+		if row[0] == prop:
+			return _world(player).distance_to(_world(_position(row))) <= float(_geometry.reach)
+	return false
+
+
 func inspection_guard(state: Dictionary, prop: String, view: float) -> String:
 	if not is_finite(view):
 		return "unavailable"
@@ -158,8 +166,7 @@ func inspection_guard(state: Dictionary, prop: String, view: float) -> String:
 			var allowed: float = 180.0 if state.room == "vault" else 270.0
 			if state.secrets.get(state.room, false) or absf(fposmod(view - allowed + 180.0, 360.0) - 180.0) > 35.0:
 				return "unavailable"
-		var player: Vector2i = state.player
-		if _world(player).distance_to(_world(_position(row))) > float(_geometry.reach):
+		if not near(state, prop):
 			return "too-far"
 		return "ready"
 	return "unavailable"
