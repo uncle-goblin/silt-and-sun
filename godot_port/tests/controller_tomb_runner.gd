@@ -15,15 +15,17 @@ func _run() -> void:
 	var game = MAIN_SCENE.instantiate()
 	root.add_child(game)
 	var pad: Label = game.find_child("TombGamepadHint", true, false) as Label
+	var objective: Label = game.find_child("TombObjective", true, false) as Label
 	var status: Label = game.find_child("TombStatus", true, false) as Label
 	var results: Label = game.find_child("TombResultsTitle", true, false) as Label
 	var back: Button = game.find_child("TombCloseJournal", true, false) as Button
 	_export_button = game.find_child("PortableSaveExport", true, false) as Button
 	_code = game.find_child("PortableSaveCode", true, false) as TextEdit
-	if not pad or not status or not results or not back or not _export_button or not _code:
+	if not pad or not objective or not status or not results or not back or not _export_button or not _code:
 		push_error("Controller tomb scene controls are missing")
 		quit(1)
 		return
+	_expect(objective.text.contains("Amber rubbing"), "the objective points to the first rubbing")
 	_axis(JOY_AXIS_LEFT_X, 0.35)
 	_expect(_record().state.player.x == 0, "left stick drift is ignored")
 	_axis(JOY_AXIS_LEFT_X, 0.9)
@@ -46,12 +48,14 @@ func _run() -> void:
 	_axis(JOY_AXIS_LEFT_X, 0.0)
 	_press(JOY_BUTTON_A, 2)
 	_expect(_record().state.rubbings.amber, "approach and inspect Amber by A")
+	_expect(objective.text.contains("Jade rubbing"), "the objective updates after recording Amber")
 	_press(JOY_BUTTON_B, 2)
 	_expect(_record().state.room == "gallery", "approach and enter gallery by B")
 	_press(JOY_BUTTON_RIGHT_SHOULDER, 4)
 	_expect(_record().angle == 180, "right shoulder turns inspection view")
 	_press(JOY_BUTTON_A, 2)
 	_expect(_record().state.rubbings.jade, "Jade rubbing recorded")
+	_expect(objective.text.contains("linked seal"), "two rubbings point to the seal without giving its answer")
 	_press(JOY_BUTTON_X)
 	_press(JOY_BUTTON_A, 2)
 	_expect(pad.text.contains("Amber mark 1"), "seal editor opens at first mark")
@@ -65,13 +69,16 @@ func _run() -> void:
 			_press(JOY_BUTTON_DPAD_RIGHT)
 	_press(JOY_BUTTON_A)
 	_expect(_record().state.opened, "pad-only six-mark entry opens the seal")
+	_expect(objective.text == "Enter the Sunstone Vault.", "opening the seal changes the objective to entering the vault")
 	_press(JOY_BUTTON_Y)
 	_press(JOY_BUTTON_B, 2)
 	_expect(_record().state.room == "vault", "selected unlocked doorway leads to vault")
+	_expect(objective.text == "Find and inspect the Sunstone.", "vault entry changes the objective to the artifact")
 	_press(JOY_BUTTON_A, 2)
 	_expect(_record().state.collected and status.text.contains("Expedition complete"),
 		"pad-only route reaches the Sunstone ending")
 	_expect(pad.text.contains("results and replay"), "completion shows how to read results or replay")
+	_expect(objective.text.begins_with("Expedition complete"), "the objective reflects expedition completion")
 	var completed: Dictionary = _record()
 	_press(JOY_BUTTON_START)
 	_expect(results.text == "Expedition complete" and results.is_visible_in_tree() and pad.text.contains("LB: replay"),
@@ -90,6 +97,7 @@ func _run() -> void:
 		and not replayed.state.collected and not replayed.state.opened and not replayed.state.rubbings.amber
 		and not replayed.state.rubbings.jade and replayed.angle == 0 and not results.is_visible_in_tree(),
 		"confirmed replay starts a fresh expedition and closes the results")
+	_expect(objective.text.contains("Amber rubbing"), "replay restores the initial objective")
 	print("Controller tomb checks: %d failures" % failures)
 	quit(1 if failures else 0)
 

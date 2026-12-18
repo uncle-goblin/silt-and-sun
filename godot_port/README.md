@@ -76,7 +76,7 @@ Future fixture check (authored, not run): `godot --headless --path godot_port --
 
 ### Finish and replay
 
-The tomb opens directly in Amber Court, with the expedition goal above the map. Recovering the Sunstone completes the expedition without ending exploration: optional treasures remain available. Press **Menu** to see the result and the treasure count, then **LB**, followed by **A**, to replay. **B** or **Menu** cancels replay and keeps the current expedition. Mouse players can choose **Replay expedition…** on the board and confirm in the results panel, or cancel and choose **Back to expedition**. The new run resets the live expedition only, not the saved offline checkpoint, backup, or exported codes. The controller tomb fixture now checks result, cancel, and confirmed replay on the existing main scene. This source checkpoint has not run in Godot.
+The tomb opens directly in Amber Court. The goal above the map and in the journal updates as you record rubbings, open the seal, and reach the Sunstone without revealing any mark answers. Recovering the Sunstone completes the expedition without ending exploration: optional treasures remain available. Press **Menu** to see the result and the treasure count, then **LB**, followed by **A**, to replay. **B** or **Menu** cancels replay and keeps the current expedition. Mouse players can choose **Replay expedition…** on the board and confirm in the results panel, or cancel and choose **Back to expedition**. The new run resets the live expedition only, not the saved offline checkpoint, backup, or exported codes. The controller tomb fixture now checks result, cancel, and confirmed replay on the existing main scene. This source checkpoint has not run in Godot.
 
 ### Stage an offline desktop export (opt-in)
 

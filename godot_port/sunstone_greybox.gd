@@ -72,6 +72,7 @@ var _prop_ids: Array[String] = []
 var _door_ids: Array[String] = []
 var _mark_controls: Dictionary = {}
 var _header: Label
+var _objective: Label
 var _status: Label
 var _journal: Label
 var _seal_panel: VBoxContainer
@@ -146,7 +147,9 @@ func _build_interface() -> void:
 	board_column.custom_minimum_size.x = 485.0
 	columns.add_child(board_column)
 	_label(board_column, "Silt & Sun · The Sunstone Expedition", 27)
-	_label(board_column, "Record two rubbings, open the linked seal, and recover the Sunstone.", 17)
+	_objective = _label(board_column, "", 17)
+	_objective.name = "TombObjective"
+	_objective.add_theme_color_override("font_color", Color("#ffda87"))
 	_header = _label(board_column, "", 21)
 	_label(board_column, "North-up map. Click a floor tile to move, or an object to approach it.")
 	var board: GridContainer = GridContainer.new()
@@ -708,10 +711,28 @@ func _paint_board_tile(cell: Button, role: String) -> void:
 	cell.set_meta("tomb_art_room", _board_palette_room)
 
 
+func _next_objective() -> String:
+	# Share the same broad objective in play and the journal without exposing
+	# a solution, an unseen secret, or an inspectable angle.
+	if _state.collected:
+		return "Expedition complete. Check the journal or keep exploring."
+	if _state.opened:
+		return "Find and inspect the Sunstone." if _state.room == "vault" else "Enter the Sunstone Vault."
+	if _state.rubbings.amber and _state.rubbings.jade:
+		return "Use both rubbings to open the linked seal in Jade Gallery."
+	if _state.rubbings.amber:
+		return "Find and record the Jade rubbing in Jade Gallery."
+	if _state.rubbings.jade:
+		return "Find and record the Amber rubbing in Amber Court."
+	return "Record the Amber rubbing in Amber Court."
+
+
 func _refresh() -> void:
 	_ensure_room_palette(str(_state.room))
 	var progress: Dictionary = _puzzles.progress(_state)
 	_header.text = str(ROOM_NAMES[_state.room])
+	var objective: String = _next_objective()
+	_objective.text = objective
 	_restart_button.text = "Replay expedition…" if progress.mainComplete else "Restart expedition"
 	_sync_view_controls()
 	var notes: Array[String] = [
@@ -724,12 +745,8 @@ func _refresh() -> void:
 	if progress.mainComplete:
 		notes.append("Expedition complete. Optional treasures are still available." if not progress.collectionComplete
 			else "Expedition complete. All treasures recovered.")
-	elif _state.opened:
-		notes.append("Find and inspect the Sunstone." if _state.room == "vault" else "Enter the Sunstone Vault.")
-	elif _state.rubbings.amber and _state.rubbings.jade:
-		notes.append("Use the two rubbings to open the linked seal.")
 	else:
-		notes.append("Record the Amber and Jade rubbings.")
+		notes.append(objective)
 	_journal.text = "\n".join(PackedStringArray(notes))
 	_seal_panel.visible = _state.room == "gallery" and not _state.opened
 
