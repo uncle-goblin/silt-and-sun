@@ -45,4 +45,14 @@ edit("by('stop').onclick=stop;", "by('stop').onclick=()=>{keys.clear();stop();};
 edit("by('order').textContent=path.length?", "by('order').textContent=pose.walking&&!path.length?'Stepping':path.length?")
 # Evaluate sight lines from a stationary pose regardless of idle phase.
 edit('A.inspect(state,selected,angle,drawList,layers,alpha)','A.inspect(state,selected,angle,drawList,A.layerPlan(drawList),alpha)')
+# Expedition 10 keeps the P06 and P07 outputs unchanged.
+edit("Expedition 09 · On foot","Expedition 10 · The turning scarab")
+edit("const props=Object.fromEntries(E.layout",(root/'src/dial.js').read_text(encoding='utf8')+"const props=Object.fromEntries(E.layout")
+edit("if(ids.includes(id))return S.inspect","if(s.room===dial.room&&id===dial.prop)return readDial(s,yaw);if(ids.includes(id))return S.inspect")
+edit("return {STEP,LIMIT,REACH,SAVE_KEY,rooms","return {dialEntry,STEP,LIMIT,REACH,SAVE_KEY,rooms")
+edit("return {room:s.room,player:{x:s.player.x","const marks=has(s.secrets,'dial')?s.secrets.dial:0;\n if(!Number.isInteger(marks)||marks<0||marks>dial.marks.length||(marks&&!witnessed(dial.room,dial.prop)))fail();\n return {room:s.room,player:{x:s.player.x")
+edit("vault:s.secrets.vault},visits","vault:s.secrets.vault,...(marks?{dial:marks}:{})},visits")
+edit("function journal(s){return [","function journal(s){return [D.dialEntry(s),")
+edit("message(({readable:","if(result.result==='dial'){message(E.dialEntry(state).detail);return;}message(({readable:")
+edit(" by('degrees').textContent="," if(state.room==='court'&&selected==='pillar'){\n   const p=drawList.find(item=>item.id==='pillar');\n   if(p){\n     ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.5);\n     for(let i=0;i<3;i++){\n       ctx.beginPath();ctx.arc(0,0,50,Math.PI*(1.2+i*.22),Math.PI*(1.36+i*.22));\n       ctx.lineWidth=5;ctx.strokeStyle=i<(state.secrets.dial||0)?'#ffdf89':'#493728';ctx.stroke();\n     }\n     ctx.restore();\n   }\n }\n by('degrees').textContent=")
 (root/'index.html').write_bytes(s.encode())

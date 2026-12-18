@@ -1,4 +1,4 @@
-# Silt & Sun · Expedition 09
+# Silt & Sun · Expedition 10
 
 Open index.html offline. Walk with WASD, rotate with Q/E, inspect with Space and use Enter on a doorway. Explore Amber Court and Jade Gallery to unlock the Sunstone Vault. The north-up map routes to reachable tiles. Optional keepsakes reward changes in viewpoint.
 
@@ -6,6 +6,9 @@ Slot 1 uses the original P05 key in the same browser storage area. Local file st
 
 ## Development
 
-Run `python -B tools/assemble.py` with Python 3.10+ in UTF-8 mode. This rebuilds index-p06.html from src and assets, applies upgrade/apply_p07.py in memory to generate index-p07.html, then adds save controls to index.html. Edit the modules and assembler, leaving historical builds reproducible. See HANDOFF.md for status.
+Run `python -B tools/assemble.py` with Python 3.10+ in UTF-8 mode. This rebuilds index-p06.html from src and assets, applies upgrade/apply_p07.py in memory to generate index-p07.html, then adds save controls, movement and the pillar puzzle to index.html. Edit the modules and assembler, leaving historical builds reproducible. See HANDOFF.md for status.
 
 Movement interpolates between legal tiles in both draw modes. One extra direction can be buffered. Stop or Escape finishes the current step and cancels the route. Reduced motion follows the system setting. Economy skips idle animation. Saves record the committed tile.
+
+
+Optional challenge — select the Amber Court pillar. Follow the journal clues using the rotation slider or Q/E and inspect each alignment. Lit arcs show progress. The brooch survives saves and has no effect on the vault seal.
