@@ -93,3 +93,19 @@ test('controller bindings cover a complete tomb path without engine default UI f
   assert.match(seal,/_submit_seal\(\)/);
   assert.match(text('tests/controller_tomb_runner.gd'),/root\.push_input\(event\)[\s\S]*?root\.push_input\(released\)/);
 });
+
+test('checkpoint stages and validates before replacing a current slot',()=>{
+  const slot=text('native_checkpoint.gd'), script=text('sunstone_greybox.gd');
+  assert.match(slot,/user:\/\//);
+  const stage=slot.indexOf('var staged: Dictionary = _read(PENDING)');
+  const rotate=slot.indexOf('rename_absolute(primary_path, backup_path)');
+  const checked=slot.indexOf('var backup: Dictionary = _read(BACKUP)',rotate);
+  const install=slot.indexOf('rename_absolute(pending_path, primary_path)');
+  assert.ok(stage>=0 && stage<rotate && rotate<checked && checked<install);
+  assert.match(slot,/var fallback: Dictionary = _read\(BACKUP\)/);
+  const confirm=script.slice(script.indexOf('func _confirm_checkpoint'),script.indexOf('func _reset_marks'));
+  assert.match(confirm,/_checkpoint\.write_checkpoint\(_state, _view\)/);
+  assert.match(confirm,/if resume\.ok:[\s\S]*?_install_loaded\(resume\)/);
+  assert.equal((script.match(/_checkpoint\.write_checkpoint\(/g)||[]).length,1);
+  assert.match(text('tests/native_checkpoint_runner.gd'),/OS\.get_cache_dir\(\)/);
+});

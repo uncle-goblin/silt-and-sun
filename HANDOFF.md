@@ -74,3 +74,7 @@ Connected the selected-object panel to existing, tracked atlas PNG-and-metadata 
 ## Godot controller-only tomb route
 
 Added explicit Xbox-style button bindings and a controller command path for movement, object and door selection, view rotation, journal, six-mark seal editing and vault completion. The dispatch calls the same movement, inspection, seal and door functions as keyboard/mouse. The controller journal suppresses pad movement while open; canceling seal entry leaves progression unchanged. Added an authored scene test from spawn to Sunstone using controller events. Static mapping and wiring verified; neither native runner nor console export was executed. Next: physical-controller acceptance and contrast/TV readability, then analog/repeat and platform packaging checks. No browser, Site, workflow or paid-service changes.
+
+## Godot controller-reachable offline checkpoint
+
+Added a separate one-slot manual checkpoint using the v1 codec and `user://`. Controller journal X/Y request save/resume, A confirms, B cancels. Saves stage and decode first, retain and verify the prior valid primary as backup, then install and read back the new file. Invalid input and pre-install failures do not overwrite the primary; failed loads cannot replace active progress or pasted JSON. Startup, restart and portable import do not write the checkpoint. Static wiring/order reviewed; authored a cache-isolated native runner for controller save/resume, stage failure and corrupt-primary recovery. No Godot runtime, Xbox durability, CI, browser or deployment changes.

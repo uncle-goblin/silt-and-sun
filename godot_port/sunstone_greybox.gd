@@ -4,6 +4,7 @@ extends Control
 const Navigation = preload("res://dungeon_navigation.gd")
 const Puzzles = preload("res://dungeon_puzzles.gd")
 const Save = preload("res://dungeon_save.gd")
+const Checkpoint = preload("res://native_checkpoint.gd")
 const Compass = preload("res://view_compass.gd")
 const ArtPreview = preload("res://relic_art_preview.gd")
 const ROOM_NAMES: Dictionary = {"court": "Amber Court", "gallery": "Jade Gallery", "vault": "Sunstone Vault"}
@@ -21,6 +22,11 @@ const ROTATION_STEP: float = 45.0
 var _navigation: Navigation
 var _puzzles: Puzzles
 var _save: Save
+var _checkpoint: Checkpoint
+var _checkpoint_action: String = ""
+var _checkpoint_status: Label
+var _confirm_checkpoint_button: Button
+var checkpoint_root_override: String = "" # Test fixture injection; not a game setting.
 var _geometry: Dictionary = {}
 var _state: Dictionary = {}
 var _view: float = 0.0
@@ -64,6 +70,7 @@ func _ready() -> void:
 	_navigation = Navigation.new(_geometry)
 	_puzzles = Puzzles.new(_navigation)
 	_save = Save.new(_navigation)
+	_checkpoint = Checkpoint.new(_save, checkpoint_root_override)
 	_build_interface()
 	_reset()
 	_ready_for_input = true
@@ -223,6 +230,16 @@ func _build_interface() -> void:
 	_save_notice = _label(_save_panel, "", 15)
 	_save_notice.name = "PortableSaveNotice"
 
+	_label(side, "Offline checkpoint (one slot)", 16)
+	var checkpoint_row: HBoxContainer = HBoxContainer.new()
+	side.add_child(checkpoint_row)
+	_button(checkpoint_row, "Save…", _request_checkpoint.bind("save"))
+	_button(checkpoint_row, "Resume…", _request_checkpoint.bind("load"))
+	_confirm_checkpoint_button = _button(checkpoint_row, "Confirm", _confirm_checkpoint)
+	_confirm_checkpoint_button.disabled = true
+	_checkpoint_status = _label(side, "", 14)
+	_checkpoint_status.name = "TombCheckpointStatus"
+
 
 func _toggle_save_panel() -> void:
 	_save_panel.visible = not _save_panel.visible
@@ -243,14 +260,58 @@ func _import_portable() -> void:
 		_save_notice.text = str(decoded.error) + " Current expedition was kept."
 		return
 	# Commit only after a validated replacement is available.
+	_install_loaded(decoded)
+	_message("Imported expedition. Continue from the restored chamber.")
+	_save_notice.text = "Imported v1 save. Room, view and expedition progress restored."
+
+
+func _install_loaded(decoded: Dictionary) -> void:
 	_state = decoded.state
 	_view = decoded.angle
 	_pad_slot = -1
 	_pad_journal = false
+	_checkpoint_action = ""
+	_confirm_checkpoint_button.disabled = true
 	_reset_marks()
 	_refresh()
-	_message("Imported expedition. Continue from the restored chamber.")
-	_save_notice.text = "Imported v1 save. Room, view and expedition progress restored."
+
+
+func _request_checkpoint(action: String) -> void:
+	_checkpoint_action = action
+	_confirm_checkpoint_button.disabled = false
+	_checkpoint_status.text = (
+		"Confirm save: the previous valid checkpoint is kept as a backup." if action == "save"
+		else "Confirm resume: replace current progress with the latest readable checkpoint."
+	)
+	_sync_pad_hint()
+
+
+func _cancel_checkpoint() -> void:
+	_checkpoint_action = ""
+	_confirm_checkpoint_button.disabled = true
+	_checkpoint_status.text = "Checkpoint action canceled."
+	_sync_pad_hint()
+
+
+func _confirm_checkpoint() -> void:
+	var action: String = _checkpoint_action
+	if action.is_empty():
+		return
+	_checkpoint_action = ""
+	_confirm_checkpoint_button.disabled = true
+	if action == "save":
+		var saved: Dictionary = _checkpoint.write_checkpoint(_state, _view)
+		_checkpoint_status.text = "Offline checkpoint saved." if saved.ok else str(saved.error)
+	else:
+		var resume: Dictionary = _checkpoint.read_checkpoint()
+		if resume.ok:
+			_install_loaded(resume)
+			_checkpoint_status.text = ("Resumed from the previous valid backup." if resume.recovered
+				else "Offline checkpoint restored.")
+			_message("Continue from the restored chamber.")
+		else:
+			_checkpoint_status.text = str(resume.error) + " Current expedition kept."
+	_sync_pad_hint()
 
 
 func _reset_marks() -> void:
@@ -264,6 +325,9 @@ func _reset() -> void:
 	_view = 0.0
 	_pad_slot = -1
 	_pad_journal = false
+	_checkpoint_action = ""
+	_confirm_checkpoint_button.disabled = true
+	_checkpoint_status.text = ""
 	_reset_marks()
 	_message("Start with the Amber reliquary. Approach it, then inspect the carving.")
 	_refresh()
@@ -584,7 +648,9 @@ func _sync_pad_hint() -> void:
 	for index: int in range(6):
 		_pad_choice(index).modulate = Color("#ffda87") if _pad_slot == index else Color.WHITE
 	if _pad_journal:
-		_pad_hint.text = "%s\nJournal: Menu or B returns to movement." % _journal.text
+		var commands: String = ("A: confirm · B: cancel" if not _checkpoint_action.is_empty()
+			else "X: save · Y: resume · Menu/B: return to movement")
+		_pad_hint.text = "%s\n%s\n%s" % [_journal.text, _checkpoint_status.text, commands]
 	elif _pad_slot >= 0:
 		var choice: OptionButton = _pad_choice(_pad_slot)
 		var group: String = "Amber" if _pad_slot < 3 else "Jade"
@@ -657,13 +723,24 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if event.is_action_pressed("tomb_journal"):
+		if _pad_journal and not _checkpoint_action.is_empty():
+			_cancel_checkpoint()
 		_pad_journal = not _pad_journal
 		_sync_pad_hint()
 		return
 	if _pad_journal:
 		if event.is_action_pressed("tomb_door"):
-			_pad_journal = false
-			_sync_pad_hint()
+			if not _checkpoint_action.is_empty():
+				_cancel_checkpoint()
+			else:
+				_pad_journal = false
+				_sync_pad_hint()
+		elif event.is_action_pressed("tomb_target_next"):
+			_request_checkpoint("save")
+		elif event.is_action_pressed("tomb_door_next"):
+			_request_checkpoint("load")
+		elif event.is_action_pressed("tomb_accept"):
+			_confirm_checkpoint()
 		return
 	if _pad_slot >= 0:
 		_pad_edit(event as InputEventJoypadButton)

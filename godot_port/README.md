@@ -26,11 +26,11 @@ The file-free v1 codec accepts browser imports and emits the same JSON fields. I
 
 Click a floor tile or walk with WASD/arrows. Pick Amber reliquary, then **Approach selected** and **Inspect selected**. Use the doorway picker to approach and enter Jade Gallery. Rotate the inspection view with Q/E or the view buttons (the map stays north-up); read the Jade rubbing, approach the linked seal, and copy both recorded sequences into the mark inputs. Open and enter the vault, then approach and inspect the Sunstone. The journal confirms the main ending independently of the optional treasure. Buttons remain an alternative when the keyboard focus is in a menu.
 
-No scene artwork, sprite occlusion, permanent storage, or browser changes.
+No full scene renderer, sprite occlusion, or browser changes.
 
 ### Portable saves
 
-Open **Portable save tools**. **Export current** puts v1 JSON in the box for you to copy and keep. Paste a v1 browser/native save and choose **Import pasted save**. Invalid saves leave your room, view, progress, and pasted text untouched. Successful imports reset only transient seal-form inputs. The greybox has no disk slots or autosave.
+Open **Portable save tools**. **Export current** puts v1 JSON in the box for you to copy and keep. Paste a v1 browser/native save and choose **Import pasted save**. Invalid saves leave your room, view, progress, and pasted text untouched. Successful imports reset only transient seal-form inputs. Portable saves do not create files. The manual offline checkpoint below is separate; there is no autosave.
 
 Future native scene check (authored, not run):
 
@@ -61,3 +61,9 @@ Future headless scene check (authored, not run): `godot --headless --path godot_
 This project includes explicit, standard Godot Xbox-style button mappings, independent of keyboard/mouse and default GUI focus. **Tap the D-pad** to move. **X** cycles visible objects; **A** approaches, then inspects. **Y** cycles doorways; **B** approaches, then enters. **LB/RB** rotate the inspection view. **Menu** shows the journal; Menu or B returns to play. At the linked seal, with both rubbings recorded, approach and press A to enter marks. Use D-pad left/right to choose a slot and up/down to choose a mark; A submits, B leaves the entry form. Use the same existing rule paths as keyboard/mouse.
 
 This is a controller-source checkpoint, not an Xbox export or tested console build. Left-stick movement, held-button repeat, controller-driven save text entry and platform packaging are outside this slice. Authored controller-only scene check (not run): `godot --headless --path godot_port --script res://tests/controller_tomb_runner.gd`.
+
+### Offline checkpoint
+
+Open **Menu** on the controller, then **X** to request a save or **Y** to request resume. Press **A** to confirm, **B** to cancel. The mouse buttons provide the same actions. One local slot plus its previous valid backup are stored through Godot `user://`; portable JSON remains separate. Starting over and importing portable JSON never write the slot. A failed resume keeps current progress, and a corrupt primary can fall back to the prior valid backup. A suspect file or interrupted write is preserved rather than silently overwritten. Use a portable export before file recovery. This is intended for one running instance at a time.
+
+Future isolated fixture check (authored, not run): `godot --headless --path godot_port --script res://tests/native_checkpoint_runner.gd`. Console storage durability and suspend/resume remain unverified.
