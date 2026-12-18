@@ -80,7 +80,12 @@ The tomb opens directly in Amber Court, with the expedition goal above the map. 
 
 ### Stage an offline desktop export (opt-in)
 
-Run this from the repository root. It creates a new temporary Godot project, without
+From the repository root, run `python3 tools/stage_godot_export.py` (Python 3.10+).
+It prints the new temporary project path after checking the six PNG/JSON atlas
+pairs. Use `--output-parent` to select another existing folder outside the checkout.
+The script only stages files; it does not start Godot or build an export.
+
+The manual equivalent is below. It creates a new temporary Godot project, without
 copying project caches, saves, or export credentials and without changing the checkout.
 No browser or source-launcher files change.
 
