@@ -29,6 +29,7 @@ const ROOM_TILE_PALETTES: Dictionary = {
 }
 const TILE_ROLES: Array[String] = ["wall", "floor", "floor_alt", "walked", "object", "door", "locked", "player", "selected"]
 
+const CUE_RATE: int = 22050
 const SAFE_X: int = 64
 const SAFE_Y: int = 36
 
@@ -59,6 +60,10 @@ var _play_scroll: ScrollContainer
 var _pad_journal_panel: PanelContainer
 var _pad_journal_text: Label
 var _pad_journal_title: Label
+var _cue_button: Button
+var _cues_enabled: bool = false
+var _cue_player: AudioStreamPlayer
+var _cue_cache: Dictionary = {}
 var _replay_button: Button
 var _journal_back_button: Button
 var _replay_confirm_row: HBoxContainer
@@ -99,6 +104,9 @@ func _ready() -> void:
 	_puzzles = Puzzles.new(_navigation)
 	_save = Save.new(_navigation)
 	_checkpoint = Checkpoint.new(_save, checkpoint_root_override)
+	_cue_player = AudioStreamPlayer.new()
+	_cue_player.volume_db = -8.0
+	add_child(_cue_player)
 	_build_interface()
 	_reset()
 	_ready_for_input = true
@@ -295,7 +303,10 @@ func _build_tv_panels(frame: VBoxContainer) -> void:
 	_label(content, "Your room, view and current puzzle stay unchanged while you read.", 18)
 	_replay_button = _button(content, "Replay expedition…", _request_replay)
 	_replay_button.name = "TombRequestReplay"
-	_journal_back_button = _button(content, "Back to expedition", _close_journal)
+	var journal_actions: HBoxContainer = HBoxContainer.new()
+	content.add_child(journal_actions)
+	_journal_back_button = _button(journal_actions, "Back to expedition", _close_journal)
+	_cue_button = _button(journal_actions, "Sound cues: off", _toggle_cues)
 	_journal_back_button.name = "TombCloseJournal"
 	_replay_confirm_row = HBoxContainer.new()
 	_replay_confirm_row.name = "TombReplayConfirmation"
@@ -585,6 +596,46 @@ func _approach_prop() -> void:
 	_message("In range of " + str(PROP_NAMES[id]) + ". Inspect it now.")
 
 
+func _toggle_cues() -> void:
+	if _replay_pending or not _checkpoint_action.is_empty():
+		return
+	_cues_enabled = not _cues_enabled
+	_cue_button.text = "Sound cues: on" if _cues_enabled else "Sound cues: off"
+	if not _cues_enabled:
+		_cue_player.stop()
+	_sync_pad_hint()
+
+
+func _play_cue(cue: String) -> void:
+	if not _cues_enabled:
+		return
+	if not _cue_cache.has(cue):
+		var notes: Array = [440.0, 660.0]
+		if cue == "seal":
+			notes = [349.23, 523.25, 698.46]
+		elif cue == "sunstone":
+			notes = [392.0, 493.88, 587.33, 783.99]
+		var frames: int = roundi(0.095 * CUE_RATE)
+		var data: PackedByteArray = PackedByteArray()
+		data.resize(frames * notes.size() * 2)
+		for index: int in range(notes.size()):
+			var pitch: float = float(notes[index])
+			for frame: int in range(frames):
+				var t: float = float(frame) / float(CUE_RATE)
+				var fraction: float = float(frame) / float(frames - 1)
+				var envelope: float = minf(fraction * 10.0, 1.0) * pow(1.0 - fraction, 2.0)
+				var wave: float = sin(TAU * pitch * t) + 0.18 * sin(TAU * pitch * t * 2.0)
+				data.encode_s16((index * frames + frame) * 2, roundi(4600.0 * wave * envelope))
+		var stream: AudioStreamWAV = AudioStreamWAV.new()
+		stream.format = AudioStreamWAV.FORMAT_16_BITS
+		stream.mix_rate = CUE_RATE
+		stream.data = data
+		_cue_cache[cue] = stream
+	_cue_player.stop()
+	_cue_player.stream = _cue_cache[cue] as AudioStreamWAV
+	_cue_player.play()
+
+
 func _inspect_prop() -> void:
 	var id: String = _selected_prop()
 	if id.is_empty():
@@ -595,18 +646,25 @@ func _inspect_prop() -> void:
 	_state = result.state
 	match result.result:
 		"readable":
+			if previous != _state:
+				_play_cue("find")
 			_message("Rubbing recorded in the journal: " + str(PROP_NAMES[id]) + ".")
 		"wrong-side":
 			_message("The carving faces away. Rotate the view and inspect again.")
 		"too-far":
 			_message("Too far away. Use Approach selected or move closer.")
 		"collected":
+			if previous != _state:
+				_play_cue("sunstone")
 			_message("Expedition complete: you recovered the Sunstone!")
 		"keepsake":
+			if previous != _state:
+				_play_cue("find")
 			_message("Optional keepsake recovered.")
 		"dial":
 			var marks: int = int(_state.secrets.get("dial", 0))
 			if marks == 3 and previous != _state:
+				_play_cue("find")
 				_message("Scarab recovered. A side passage is now open.")
 			elif marks == 3:
 				_message("The scarab passage is already open.")
@@ -640,6 +698,7 @@ func _submit_seal() -> void:
 		return
 	_state = next
 	_pad_slot = -1
+	_play_cue("seal")
 	_message("Seal open. Enter the Sunstone Vault.")
 	_refresh()
 
@@ -854,6 +913,8 @@ func _sync_pad_hint() -> void:
 	_pad_journal_title.text = "Expedition complete" if complete else "Field journal"
 	_replay_button.visible = complete and not _replay_pending and _checkpoint_action.is_empty()
 	_journal_back_button.visible = not _replay_pending
+	_cue_button.visible = not _replay_pending
+	_cue_button.disabled = not _checkpoint_action.is_empty()
 	_replay_confirm_row.visible = _replay_pending
 	if _pad_journal:
 		_pad_journal_text.text = _journal.text
@@ -863,6 +924,8 @@ func _sync_pad_hint() -> void:
 		else:
 			var commands: String = ("A: confirm · B: cancel" if not _checkpoint_action.is_empty()
 				else "X: save · Y: resume · Menu/B: return to movement")
+			if _checkpoint_action.is_empty():
+				commands += " · RB: sound " + ("on" if _cues_enabled else "off")
 			if complete and _checkpoint_action.is_empty():
 				commands += " · LB: replay"
 			_pinned_status.text = "Field journal · Offline checkpoint" if _checkpoint_status.text.is_empty() else _checkpoint_status.text
@@ -999,6 +1062,8 @@ func _input(event: InputEvent) -> void:
 			_request_checkpoint("load")
 		elif event.is_action_pressed("tomb_accept"):
 			_confirm_checkpoint()
+		elif event.is_action_pressed("tomb_view_right"):
+			_toggle_cues()
 		elif event.is_action_pressed("tomb_view_left") and _state.collected:
 			_request_replay()
 		return
