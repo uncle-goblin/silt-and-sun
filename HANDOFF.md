@@ -78,3 +78,7 @@ Added explicit Xbox-style button bindings and a controller command path for move
 ## Godot controller-reachable offline checkpoint
 
 Added a separate one-slot manual checkpoint using the v1 codec and `user://`. Controller journal X/Y request save/resume, A confirms, B cancels. Saves stage and decode first, retain and verify the prior valid primary as backup, then install and read back the new file. Invalid input and pre-install failures do not overwrite the primary; failed loads cannot replace active progress or pasted JSON. Startup, restart and portable import do not write the checkpoint. Static wiring/order reviewed; authored a cache-isolated native runner for controller save/resume, stage failure and corrupt-primary recovery. No Godot runtime, Xbox durability, CI, browser or deployment changes.
+
+## Godot 16:9 title-safe feedback
+
+Switched the greybox to a 1280 × 720 design canvas with 64 px side and 36 px top/bottom margins. The controller status/action strip is outside scrolling, with modes for exploration, seal editing and journal/checkpoint confirmation. Opening the pad journal swaps the central view while retaining the same actions and save behavior. Static layout/wiring checked; authored a fixed 720p scene fixture to verify safe bounds, scroll independence, and journal transitions. No Godot/physical TV runtime, browser/Site, deployment or input mapping changes.

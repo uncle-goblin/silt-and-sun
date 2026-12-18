@@ -67,3 +67,9 @@ This is a controller-source checkpoint, not an Xbox export or tested console bui
 Open **Menu** on the controller, then **X** to request a save or **Y** to request resume. Press **A** to confirm, **B** to cancel. The mouse buttons provide the same actions. One local slot plus its previous valid backup are stored through Godot `user://`; portable JSON remains separate. Starting over and importing portable JSON never write the slot. A failed resume keeps current progress, and a corrupt primary can fall back to the prior valid backup. A suspect file or interrupted write is preserved rather than silently overwritten. Use a portable export before file recovery. This is intended for one running instance at a time.
 
 Future isolated fixture check (authored, not run): `godot --headless --path godot_port --script res://tests/native_checkpoint_runner.gd`. Console storage durability and suspend/resume remain unverified.
+
+### 720p TV layout
+
+The Godot project uses a 1280 × 720 design canvas with title-safe margins. Important status, active controller instructions, seal entry, and checkpoint confirmation live in a pinned strip outside the gameplay scroll. The controller journal temporarily replaces the board instead of pushing prompts out of reach. Existing mouse/keyboard controls remain in the scrollable play panel. This is a source layout, not measured physical TV readability.
+
+Future fixture check (authored, not run): `godot --headless --path godot_port --script res://tests/tv_layout_runner.gd`.

@@ -18,6 +18,8 @@ const PROP_MARKS: Dictionary = {
 }
 const MARKS: Array[String] = ["diamond", "peak", "ring"]
 const ROTATION_STEP: float = 45.0
+const SAFE_X: int = 64
+const SAFE_Y: int = 36
 
 var _navigation: Navigation
 var _puzzles: Puzzles
@@ -39,6 +41,10 @@ var _target_hint: Label
 var _art_preview: ArtPreview
 var _art_notice: Label
 var _pad_hint: Label
+var _pinned_status: Label
+var _play_scroll: ScrollContainer
+var _pad_journal_panel: PanelContainer
+var _pad_journal_text: Label
 var _pad_slot: int = -1
 var _pad_journal: bool = false
 var _prop_ids: Array[String] = []
@@ -97,15 +103,23 @@ func _build_interface() -> void:
 	var outer: MarginContainer = MarginContainer.new()
 	add_child(outer)
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for edge: String in ["left", "right", "top", "bottom"]:
-		outer.add_theme_constant_override("margin_" + edge, 16)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.follow_focus = true
-	outer.add_child(scroll)
+	outer.add_theme_constant_override("margin_left", SAFE_X)
+	outer.add_theme_constant_override("margin_right", SAFE_X)
+	outer.add_theme_constant_override("margin_top", SAFE_Y)
+	outer.add_theme_constant_override("margin_bottom", SAFE_Y)
+	var safe_frame: VBoxContainer = VBoxContainer.new()
+	safe_frame.name = "TombSafeFrame"
+	safe_frame.add_theme_constant_override("separation", 12)
+	outer.add_child(safe_frame)
+	_play_scroll = ScrollContainer.new()
+	_play_scroll.name = "TombPlayScroll"
+	_play_scroll.follow_focus = true
+	_play_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	safe_frame.add_child(_play_scroll)
 	var columns: HBoxContainer = HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 20)
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(columns)
+	_play_scroll.add_child(columns)
 
 	var board_column: VBoxContainer = VBoxContainer.new()
 	board_column.custom_minimum_size.x = 485.0
@@ -162,8 +176,6 @@ func _build_interface() -> void:
 	_journal = _label(side, "")
 	_status = _label(side, "", 18)
 	_status.name = "TombStatus"
-	_pad_hint = _label(side, "", 15)
-	_pad_hint.name = "TombGamepadHint"
 	_label(side, "Doorways", 21)
 	_door_picker = OptionButton.new()
 	side.add_child(_door_picker)
@@ -239,6 +251,49 @@ func _build_interface() -> void:
 	_confirm_checkpoint_button.disabled = true
 	_checkpoint_status = _label(side, "", 14)
 	_checkpoint_status.name = "TombCheckpointStatus"
+	_build_tv_panels(safe_frame)
+
+
+func _build_tv_panels(frame: VBoxContainer) -> void:
+	_pad_journal_panel = PanelContainer.new()
+	_pad_journal_panel.name = "TombPadJournal"
+	_pad_journal_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pad_journal_panel.add_theme_stylebox_override("panel", _tv_background())
+	_pad_journal_panel.hide()
+	frame.add_child(_pad_journal_panel)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	_pad_journal_panel.add_child(content)
+	_label(content, "Field journal", 30)
+	_pad_journal_text = _label(content, "", 23)
+	_pad_journal_text.name = "TombPinnedJournalText"
+	_label(content, "Your room, view and current puzzle stay unchanged while you read.", 18)
+
+	var strip: PanelContainer = PanelContainer.new()
+	strip.name = "TombControllerStrip"
+	strip.custom_minimum_size.y = 104.0
+	strip.add_theme_stylebox_override("panel", _tv_background())
+	frame.add_child(strip)
+	var feedback: VBoxContainer = VBoxContainer.new()
+	feedback.add_theme_constant_override("separation", 4)
+	strip.add_child(feedback)
+	_pinned_status = _label(feedback, "", 19)
+	_pinned_status.name = "TombPinnedStatus"
+	_pinned_status.add_theme_color_override("font_color", Color("#ffda87"))
+	_pad_hint = _label(feedback, "", 18)
+	_pad_hint.name = "TombGamepadHint"
+
+
+func _tv_background() -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = Color("#192833")
+	box.border_color = Color("#577284")
+	box.set_border_width_all(1)
+	box.content_margin_left = 14.0
+	box.content_margin_right = 14.0
+	box.content_margin_top = 10.0
+	box.content_margin_bottom = 10.0
+	return box
 
 
 func _toggle_save_panel() -> void:
@@ -335,6 +390,7 @@ func _reset() -> void:
 
 func _message(value: String) -> void:
 	_status.text = value
+	_sync_pad_hint()
 
 
 func _activate_tile(tile: Vector2i) -> void:
@@ -647,17 +703,23 @@ func _sync_pad_hint() -> void:
 		_pad_slot = -1
 	for index: int in range(6):
 		_pad_choice(index).modulate = Color("#ffda87") if _pad_slot == index else Color.WHITE
+	_play_scroll.visible = not _pad_journal
+	_pad_journal_panel.visible = _pad_journal
 	if _pad_journal:
 		var commands: String = ("A: confirm · B: cancel" if not _checkpoint_action.is_empty()
 			else "X: save · Y: resume · Menu/B: return to movement")
-		_pad_hint.text = "%s\n%s\n%s" % [_journal.text, _checkpoint_status.text, commands]
+		_pad_journal_text.text = _journal.text
+		_pinned_status.text = "Field journal · Offline checkpoint" if _checkpoint_status.text.is_empty() else _checkpoint_status.text
+		_pad_hint.text = "Journal · " + commands
 	elif _pad_slot >= 0:
+		_pinned_status.text = _status.text
 		var choice: OptionButton = _pad_choice(_pad_slot)
 		var group: String = "Amber" if _pad_slot < 3 else "Jade"
 		_pad_hint.text = "Seal · %s mark %d: %s\nD-pad ←/→: slot · ↑/↓: mark · A: submit · B: exit" % [
 			group, _pad_slot % 3 + 1, choice.get_item_text(choice.selected)
 		]
 	else:
+		_pinned_status.text = _status.text
 		_pad_hint.text = "Controller: D-pad moves · A approaches/inspects · X selects object\nY selects doorway · B approaches/enters · LB/RB turn · Menu reads journal"
 
 

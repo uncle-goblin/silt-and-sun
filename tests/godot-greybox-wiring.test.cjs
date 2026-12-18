@@ -109,3 +109,16 @@ test('checkpoint stages and validates before replacing a current slot',()=>{
   assert.equal((script.match(/_checkpoint\.write_checkpoint\(/g)||[]).length,1);
   assert.match(text('tests/native_checkpoint_runner.gd'),/OS\.get_cache_dir\(\)/);
 });
+
+test('720p safe frame pins action and status below the scrollable play area',()=>{
+  const project=text('project.godot'), script=text('sunstone_greybox.gd');
+  assert.match(project,/viewport_width=1280/);
+  assert.match(project,/viewport_height=720/);
+  assert.match(script,/const SAFE_X: int = 64/);
+  assert.match(script,/const SAFE_Y: int = 36/);
+  assert.match(script,/safe_frame\.add_child\(_play_scroll\)/);
+  assert.match(script,/frame\.add_child\(strip\)/);
+  assert.match(script,/_play_scroll\.visible = not _pad_journal/);
+  assert.match(script,/_pinned_status\.text = [^\n]*_checkpoint_status\.text/);
+  assert.match(text('tests/tv_layout_runner.gd'),/SAFE\.encloses\(strip\.get_global_rect\(\)\)/);
+});
