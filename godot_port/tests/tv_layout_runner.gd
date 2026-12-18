@@ -47,16 +47,25 @@ func _run() -> void:
 	_expect(SAFE.encloses(journal.get_global_rect()) and SAFE.encloses(strip.get_global_rect()),
 		"journal and pinned controls fit within safe bounds")
 	_expect(hint.text.contains("X: save"), "journal displays controller checkpoint actions")
+	_expect(hint.text.contains("RB: sound off"), "sounds begin muted")
+	_press(screen, JOY_BUTTON_RIGHT_SHOULDER)
+	_expect(hint.text.contains("RB: sound on"), "journal RB enables sound")
 	_press(screen, JOY_BUTTON_Y)
 	await process_frame
 	_expect(status.text.contains("Confirm resume") and hint.text.contains("A: confirm"),
 		"checkpoint request and confirm/cancel stay pinned")
+	_press(screen, JOY_BUTTON_RIGHT_SHOULDER)
+	_expect(hint.text.contains("A: confirm") and not hint.text.contains("RB: sound"),
+		"RB does not dismiss a checkpoint confirmation")
 	_press(screen, JOY_BUTTON_B)
 	_expect(journal.is_visible_in_tree() and hint.text.contains("X: save"), "B cancels only the request")
+	_expect(hint.text.contains("RB: sound on"), "RB did not change sound during confirmation")
+	_press(screen, JOY_BUTTON_RIGHT_SHOULDER)
+	_expect(hint.text.contains("RB: sound off"), "journal RB can mute cues again")
 	_press(screen, JOY_BUTTON_B)
 	await process_frame
 	await process_frame
-	_expect(scroll.is_visible_in_tree() and not journal.is_visible_in_tree() and hint.text.contains("D-pad moves"),
+	_expect(scroll.is_visible_in_tree() and not journal.is_visible_in_tree() and hint.text.contains("D-pad/left stick moves"),
 		"B closes journal and restores exploration controls")
 	print("TV layout checks: %d failures" % failures)
 	quit(1 if failures else 0)
